@@ -17,4 +17,5 @@ ShellRoot {
     }
 
     Modules.DisplayModeMenu {}
+    Modules.VolumeOsd {}
 }
