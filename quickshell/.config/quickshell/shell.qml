@@ -15,4 +15,6 @@ ShellRoot {
             Modules.Bar {}
         }
     }
+
+    Modules.DisplayModeMenu {}
 }
