@@ -12,6 +12,8 @@ arquivos ficam no mesmo caminho em que vão parar a partir da pasta pessoal (`~`
 |--------------|-------------------------|-------------------------------------------|
 | `hypr`       | `~/.config/hypr`        | Hyprland (config em Lua), hypridle, hyprlock |
 | `quickshell` | `~/.config/quickshell`  | Barra e menus feitos com Quickshell       |
+| `kitty`      | `~/.config/kitty`       | Terminal kitty                            |
+| `zsh`        | `~/.zshrc`, `~/.p10k.zsh` | zsh com oh-my-zsh e tema powerlevel10k  |
 
 ### Diferenças entre as máquinas
 
@@ -28,15 +30,28 @@ pelo seletor de papel de parede) e `hypr/.config/hypr/hyprland-gui.lua` (gerado 
 ## Instalação numa máquina nova
 
 ```sh
-sudo pacman -S git stow
+sudo pacman -S git stow zsh kitty
 git clone https://github.com/Alison-Andrade/DOTFILES.git ~/dotfiles
 cd ~/dotfiles
 
 # Guarde as configs que já existem; o stow não sobrescreve arquivos.
 mv ~/.config/hypr ~/.config/hypr.bak
 mv ~/.config/quickshell ~/.config/quickshell.bak
+mv ~/.config/kitty ~/.config/kitty.bak
+mv ~/.zshrc ~/.zshrc.bak; mv ~/.p10k.zsh ~/.p10k.zsh.bak
 
-stow hypr quickshell
+stow hypr quickshell kitty zsh
+```
+
+O `.zshrc` usa o oh-my-zsh, o tema powerlevel10k e dois plugins, que não ficam neste repositório:
+
+```sh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc
+ZSH_CUSTOM=~/.oh-my-zsh/custom
+git clone --depth=1 https://github.com/romkatv/powerlevel10k.git $ZSH_CUSTOM/themes/powerlevel10k
+git clone https://github.com/zsh-users/zsh-autosuggestions $ZSH_CUSTOM/plugins/zsh-autosuggestions
+git clone https://github.com/zsh-users/zsh-syntax-highlighting.git $ZSH_CUSTOM/plugins/zsh-syntax-highlighting
+chsh -s /bin/zsh
 ```
 
 Depois, crie `hypr/.config/hypr/hosts/<hostname>.lua` com os monitores da máquina
