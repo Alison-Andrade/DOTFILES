@@ -3,15 +3,18 @@
 Usage:
     display_mode.py status          prints the detected outputs and current mode as JSON
     display_mode.py apply <mode>    applies internal | duplicate | extend | external
-    display_mode.py recover         re-enables the main screen if no screen is left on
+    display_mode.py recover         reloads the config layout if no screen is left on
 
-Rules are applied with `hyprctl eval`, so they last until Hyprland reloads its config.
+Every mode starts from the layout in the Hyprland config (`hyprctl reload`), so the
+resolution, refresh rate, position and VRR set there are kept. Then screens are only
+switched off or mirrored with `hyprctl eval`; that lasts until the next config reload.
 """
 
 import json
 import re
 import subprocess
 import sys
+import time
 
 MODES = ("internal", "duplicate", "extend", "external")
 INTERNAL_PREFIXES = ("eDP", "LVDS", "DSI")
@@ -28,10 +31,11 @@ def query_monitors():
 
 def classify(monitors):
     """Return (primary, externals): the built-in screen and every other output."""
-    monitors = sorted((m for m in monitors if m["name"] not in IGNORED_OUTPUTS), key=lambda m: m["id"])
+    # A desktop has no built-in panel: the leftmost, then topmost output plays its role.
+    monitors = sorted((m for m in monitors if m["name"] not in IGNORED_OUTPUTS),
+                      key=lambda m: (m.get("x", 0), m.get("y", 0), m["id"]))
     if not monitors:
         return None, []
-    # A desktop has no built-in panel: the first output plays its role.
     primary = next((m for m in monitors if m["name"].startswith(INTERNAL_PREFIXES)), monitors[0])
     return primary, [m for m in monitors if m is not primary]
 
@@ -67,15 +71,9 @@ def lua_string(value):
     return '"' + value + '"'
 
 
-def scale_of(monitor):
-    scale = monitor.get("scale") or 1
-    return scale if scale > 0 else 1
-
-
-def enable(monitor, position, mirror=None):
-    return ("hl.monitor({ output = %s, disabled = false, mode = \"preferred\", position = \"%s\", "
-            "scale = %s, mirror = %s })" % (lua_string(monitor["name"]), position, scale_of(monitor),
-                                           lua_string(mirror) if mirror else '""'))
+def mirror(monitor, source):
+    return ('hl.monitor({ output = %s, disabled = false, mode = "preferred", position = "auto", '
+            'scale = 1, mirror = %s })' % (lua_string(monitor["name"]), lua_string(source["name"])))
 
 
 def disable(monitor):
@@ -83,44 +81,54 @@ def disable(monitor):
 
 
 def build_lua(mode, monitors):
-    """Lua for `hyprctl eval`. Screens are switched on before others are switched off."""
+    """Lua for `hyprctl eval`, run on top of the freshly reloaded config layout.
+
+    "extend" is that layout itself, so it needs nothing. Returns "" in that case."""
     if mode not in MODES:
         raise ValueError("Modo desconhecido: " + mode)
     primary, externals = classify(monitors)
     if primary is None:
         raise ValueError("Nenhuma tela encontrada.")
+    for monitor in [primary] + externals:
+        lua_string(monitor["name"])  # refuse odd output names even when nothing is emitted
     if mode != "internal" and not externals:
         raise ValueError("Nenhuma tela externa conectada.")
 
-    if mode == "external":
-        calls = [enable(m, "0x0" if i == 0 else "auto-right") for i, m in enumerate(externals)]
-        calls.append(disable(primary))
+    if mode == "internal":
+        calls = [disable(m) for m in externals]
+    elif mode == "duplicate":
+        calls = [mirror(m, primary) for m in externals]
+    elif mode == "external":
+        calls = [disable(primary)]
     else:
-        calls = [enable(primary, "0x0")]
-        for monitor in externals:
-            if mode == "internal":
-                calls.append(disable(monitor))
-            elif mode == "duplicate":
-                calls.append(enable(monitor, "auto", mirror=primary["name"]))
-            else:
-                calls.append(enable(monitor, "auto-right"))
+        calls = []
     return "\n".join(calls)
 
 
-def recovery_lua(monitors):
-    """Lua that turns the main screen back on when no screen is left on, else None."""
+def needs_recovery(monitors):
+    """True when no screen is left on (e.g. the projector left while in "external" mode)."""
     primary, externals = classify(monitors)
-    if primary is None or not primary["disabled"]:
-        return None
-    if any(not m["disabled"] for m in externals):
-        return None
-    return enable(primary, "0x0")
+    return primary is not None and all(m["disabled"] for m in [primary] + externals)
 
 
-def evaluate(lua):
-    result = subprocess.run(["hyprctl", "eval", lua], capture_output=True, text=True, timeout=10)
-    if result.returncode != 0:
-        raise RuntimeError((result.stdout + result.stderr).strip() or "hyprctl eval falhou")
+def hyprctl(*args):
+    result = subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=10)
+    if result.returncode != 0 or result.stdout.strip() not in ("", "ok"):
+        raise RuntimeError((result.stdout + result.stderr).strip() or "hyprctl falhou")
+
+
+def reload_config():
+    hyprctl("reload")
+    time.sleep(0.5)  # let the monitor rules settle before reading the layout again
+
+
+def apply(mode):
+    # Validate against the current screens first, so a bad request changes nothing.
+    build_lua(mode, query_monitors())
+    reload_config()
+    lua = build_lua(mode, query_monitors())
+    if lua:
+        hyprctl("eval", lua)
 
 
 def main(argv):
@@ -128,11 +136,10 @@ def main(argv):
         if len(argv) == 2 and argv[1] == "status":
             pass
         elif len(argv) == 3 and argv[1] == "apply":
-            evaluate(build_lua(argv[2], query_monitors()))
+            apply(argv[2])
         elif len(argv) == 2 and argv[1] == "recover":
-            lua = recovery_lua(query_monitors())
-            if lua:
-                evaluate(lua)
+            if needs_recovery(query_monitors()):
+                reload_config()
         else:
             print(__doc__.strip(), file=sys.stderr)
             return 2

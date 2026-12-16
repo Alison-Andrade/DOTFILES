@@ -7,12 +7,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import display_mode
 
 
-def monitor(name, id, disabled=False, mirror="none", scale=1):
-    return {"name": name, "id": id, "disabled": disabled, "mirrorOf": mirror, "scale": scale}
+def monitor(name, id, disabled=False, mirror="none", scale=1, x=0, y=0):
+    return {"name": name, "id": id, "disabled": disabled, "mirrorOf": mirror, "scale": scale,
+            "x": x, "y": y}
 
 
 LAPTOP = monitor("eDP-1", 0)
-HDMI = monitor("HDMI-A-1", 1)
+HDMI = monitor("HDMI-A-1", 1, x=1920)
+# Desktop as Hyprland numbers it: the right-hand HDMI screen got id 0.
+DESKTOP = [monitor("HDMI-A-1", 0, x=1920), monitor("DP-1", 1)]
 
 
 class Detection(unittest.TestCase):
@@ -35,43 +38,45 @@ class Detection(unittest.TestCase):
         status = display_mode.status([monitor("DP-1", 0), monitor("eDP-1", 1)])
         self.assertEqual((status["primary"], status["externals"]), ("eDP-1", ["DP-1"]))
 
-    def test_desktop_uses_first_output_as_primary_and_ignores_fallback(self):
-        status = display_mode.status([monitor("FALLBACK", 9), monitor("DP-2", 2), monitor("DP-1", 1)])
+    def test_desktop_uses_leftmost_output_as_primary_and_ignores_fallback(self):
+        status = display_mode.status([monitor("FALLBACK", 9), monitor("DP-2", 2, x=1920), monitor("DP-1", 1)])
         self.assertEqual((status["primary"], status["externals"]), ("DP-1", ["DP-2"]))
+
+    def test_desktop_primary_follows_position_not_id(self):
+        status = display_mode.status(DESKTOP)
+        self.assertEqual((status["primary"], status["externals"]), ("DP-1", ["HDMI-A-1"]))
 
 
 class Commands(unittest.TestCase):
+    def test_extend_is_the_config_layout_itself(self):
+        self.assertEqual(display_mode.build_lua("extend", [LAPTOP, HDMI]), "")
+
     def test_duplicate_mirrors_the_primary_screen(self):
-        lua = display_mode.build_lua("duplicate", [LAPTOP, HDMI])
-        self.assertIn('output = "eDP-1", disabled = false', lua)
-        self.assertIn('output = "HDMI-A-1", disabled = false, mode = "preferred", position = "auto", '
-                      'scale = 1, mirror = "eDP-1"', lua)
+        lua = display_mode.build_lua("duplicate", DESKTOP)
+        self.assertEqual(lua, 'hl.monitor({ output = "HDMI-A-1", disabled = false, mode = "preferred", '
+                              'position = "auto", scale = 1, mirror = "DP-1" })')
 
-    def test_extend_clears_a_previous_mirror(self):
-        lua = display_mode.build_lua("extend", [LAPTOP, monitor("HDMI-A-1", 1, mirror="0")])
-        self.assertIn('output = "HDMI-A-1", disabled = false, mode = "preferred", position = "auto-right", '
-                      'scale = 1, mirror = ""', lua)
+    def test_internal_only_turns_externals_off(self):
+        self.assertEqual(display_mode.build_lua("internal", [LAPTOP, HDMI, monitor("DP-1", 2, x=3840)]),
+                         'hl.monitor({ output = "HDMI-A-1", disabled = true })\n'
+                         'hl.monitor({ output = "DP-1", disabled = true })')
 
-    def test_internal_turns_external_off_after_enabling_primary(self):
-        lines = display_mode.build_lua("internal", [LAPTOP, HDMI]).splitlines()
-        self.assertIn('"eDP-1", disabled = false', lines[0])
-        self.assertEqual(lines[1], 'hl.monitor({ output = "HDMI-A-1", disabled = true })')
+    def test_external_only_turns_primary_off(self):
+        self.assertEqual(display_mode.build_lua("external", DESKTOP),
+                         'hl.monitor({ output = "DP-1", disabled = true })')
 
-    def test_external_only_turns_primary_off_last(self):
-        lines = display_mode.build_lua("external", [LAPTOP, HDMI, monitor("DP-1", 2)]).splitlines()
-        self.assertIn('"HDMI-A-1", disabled = false, mode = "preferred", position = "0x0"', lines[0])
-        self.assertIn('"DP-1", disabled = false, mode = "preferred", position = "auto-right"', lines[1])
-        self.assertEqual(lines[2], 'hl.monitor({ output = "eDP-1", disabled = true })')
-
-    def test_keeps_scale_of_each_screen(self):
-        lua = display_mode.build_lua("extend", [monitor("eDP-1", 0, scale=1.25), HDMI])
-        self.assertIn('"eDP-1", disabled = false, mode = "preferred", position = "0x0", scale = 1.25', lua)
+    def test_never_rewrites_mode_or_position_of_screens_left_on(self):
+        for mode in ("internal", "external", "extend"):
+            with self.subTest(mode=mode):
+                lua = display_mode.build_lua(mode, DESKTOP)
+                self.assertNotIn("preferred", lua)
+                self.assertNotIn("position", lua)
 
     def test_refuses_modes_that_need_a_missing_external_screen(self):
         for mode in ("duplicate", "extend", "external"):
             with self.subTest(mode=mode), self.assertRaises(ValueError):
                 display_mode.build_lua(mode, [LAPTOP])
-        self.assertIn("eDP-1", display_mode.build_lua("internal", [LAPTOP]))
+        self.assertEqual(display_mode.build_lua("internal", [LAPTOP]), "")
 
     def test_rejects_unknown_mode_and_unsafe_names(self):
         with self.assertRaises(ValueError):
@@ -81,13 +86,38 @@ class Commands(unittest.TestCase):
 
 
 class Recovery(unittest.TestCase):
-    def test_reenables_primary_when_every_screen_is_off(self):
-        lua = display_mode.recovery_lua([monitor("eDP-1", 0, disabled=True), monitor("FALLBACK", 5)])
-        self.assertIn('"eDP-1", disabled = false', lua)
+    def test_needs_recovery_when_every_screen_is_off(self):
+        self.assertTrue(display_mode.needs_recovery([monitor("eDP-1", 0, disabled=True), monitor("FALLBACK", 5)]))
 
-    def test_does_nothing_while_another_screen_is_on(self):
-        self.assertIsNone(display_mode.recovery_lua([monitor("eDP-1", 0, disabled=True), HDMI]))
-        self.assertIsNone(display_mode.recovery_lua([LAPTOP]))
+    def test_no_recovery_while_another_screen_is_on(self):
+        self.assertFalse(display_mode.needs_recovery([monitor("eDP-1", 0, disabled=True), HDMI]))
+        self.assertFalse(display_mode.needs_recovery([LAPTOP]))
+
+
+class Apply(unittest.TestCase):
+    def run_main(self, argv, monitors):
+        with patch.object(display_mode, "query_monitors", return_value=monitors), \
+             patch.object(display_mode.time, "sleep"), \
+             patch.object(display_mode.subprocess, "run") as run, \
+             patch("sys.stdout"):
+            run.return_value.returncode = 0
+            run.return_value.stdout = "ok"
+            run.return_value.stderr = ""
+            code = display_mode.main(argv)
+        return code, [c.args[0][1:] for c in run.call_args_list]
+
+    def test_reloads_config_before_switching_a_screen_off(self):
+        code, calls = self.run_main(["display_mode.py", "apply", "external"], DESKTOP)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [["reload"], ["eval", 'hl.monitor({ output = "DP-1", disabled = true })']])
+
+    def test_extend_only_reloads_config(self):
+        self.assertEqual(self.run_main(["display_mode.py", "apply", "extend"], DESKTOP)[1], [["reload"]])
+
+    def test_recover_reloads_only_when_every_screen_is_off(self):
+        self.assertEqual(self.run_main(["display_mode.py", "recover"], DESKTOP)[1], [])
+        off = [monitor("DP-1", 1, disabled=True)]
+        self.assertEqual(self.run_main(["display_mode.py", "recover"], off)[1], [["reload"]])
 
     def test_main_reports_errors_without_traceback(self):
         with patch.object(display_mode, "query_monitors", return_value=[LAPTOP]), \
