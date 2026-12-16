@@ -12,6 +12,10 @@ FocusScope {
     property int padding: 12
     property int expandedWidth: 340
     property bool expanded: false
+    // Embutido no menu de rede: sem ícone nem cabeçalho próprios; quem embute
+    // controla expanded e fecha o menu ao receber closeRequested.
+    property bool embedded: false
+    signal closeRequested()
     clip: true
 
     // Estados de demonstração: connected, connecting, disconnecting,
@@ -105,20 +109,28 @@ FocusScope {
         return iconFor(signalStrength)
     }
 
-    readonly property real targetWidth: expanded ? expandedWidth : iconText.implicitWidth + padding * 2
-    readonly property real targetHeight: expanded ? menu.y + menu.implicitHeight + 12 : 28
+    readonly property real targetWidth: embedded ? menu.implicitWidth
+        : expanded ? expandedWidth : iconText.implicitWidth + padding * 2
+    readonly property real targetHeight: embedded ? menu.implicitHeight
+        : expanded ? menu.y + menu.implicitHeight + 12 : 28
     implicitWidth: targetWidth
     implicitHeight: targetHeight
 
     Behavior on implicitWidth {
+        enabled: !root.embedded
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
     Behavior on implicitHeight {
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
 
+    function close() {
+        if (root.embedded) root.closeRequested()
+        else root.expanded = false
+    }
+
     onAvailableChanged: {
-        if (!available) root.expanded = false
+        if (!available && !embedded) root.expanded = false
     }
     onExpandedChanged: {
         if (expanded) {
@@ -150,7 +162,7 @@ FocusScope {
         root.cancelPassword()
         root.errorMessage = ""
     }
-    Keys.onEscapePressed: root.expanded = false
+    Keys.onEscapePressed: root.close()
 
     Binding {
         target: root.device
@@ -269,7 +281,7 @@ FocusScope {
             ? ["nm-connection-editor", "--edit=" + enterpriseProfile.uuid]
             : ["nm-connection-editor", "--create", "--type=802-11-wireless"]
         editorProcess.startDetached()
-        root.expanded = false
+        root.close()
     }
 
     function selectNetwork(target) {
@@ -430,6 +442,7 @@ FocusScope {
     Item {
         width: parent.width
         height: 28
+        visible: !root.embedded
 
         Text {
             opacity: root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
@@ -475,10 +488,11 @@ FocusScope {
     Modules.WifiMenu {
         id: menu
         controller: root
-        x: 12
-        y: 36
-        width: root.expandedWidth - 24
-        opacity: root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
+        x: root.embedded ? 0 : 12
+        y: root.embedded ? 0 : 36
+        width: root.embedded ? root.width : root.expandedWidth - 24
+        opacity: root.embedded ? 1
+            : root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
         visible: opacity > 0
         enabled: root.expanded
         Behavior on opacity { NumberAnimation { duration: 100 } }

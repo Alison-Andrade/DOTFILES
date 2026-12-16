@@ -3,7 +3,9 @@ singleton NightLightService 1.0 NightLightService.qml
 singleton IdleInhibitService 1.0 IdleInhibitService.qml
 singleton Holidays 1.0 Holidays.qml
 singleton VolumeOsdState 1.0 VolumeOsdState.qml
+singleton NetworkService 1.0 NetworkService.qml
 WifiMenu 1.0 WifiMenu.qml
+NetworkMenu 1.0 NetworkMenu.qml
 WifiEnterprise 1.0 WifiEnterprise.qml
 VolumeMenu 1.0 VolumeMenu.qml
 MonthCalendar 1.0 MonthCalendar.qml

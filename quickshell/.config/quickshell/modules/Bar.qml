@@ -24,14 +24,14 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.exclusiveZone: 32
-    WlrLayershell.keyboardFocus: wifi.expanded || volume.expanded || power.confirmationOpen
+    WlrLayershell.keyboardFocus: network.expanded || volume.expanded || power.confirmationOpen
         || (clock.expanded && clock.pinned)
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region {
         item: barInteractiveArea
         Region { item: clockBox }
-        Region { item: wifiBox.visible ? wifiBox : null }
+        Region { item: networkBox }
         Region { item: volumeBox }
         Region { item: powerBox }
     }
@@ -53,7 +53,7 @@ PanelWindow {
                 clock.pinned = false
                 clock.expanded = false
             } },
-            { item: wifiBox, open: wifi.expanded, close: () => wifi.expanded = false },
+            { item: networkBox, open: network.expanded, close: () => network.expanded = false },
             { item: batteryBox, open: battery.expanded, close: () => battery.expanded = false },
             { item: volumeBox, open: volume.expanded, close: () => volume.expanded = false },
             { item: trayBox, open: tray.menuOpen, close: () => tray.closeMenu() },
@@ -122,7 +122,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 onExpandedChanged: {
                     if (expanded) {
-                        wifi.expanded = false
+                        network.expanded = false
                         volume.expanded = false
                         power.closeConfirmation()
                     }
@@ -150,13 +150,12 @@ PanelWindow {
         }
 
         Modules.ModuleBox {
-            id: wifiBox
-            visible: wifi.available
+            id: networkBox
             Layout.alignment: Qt.AlignTop
-            contentH: wifi.implicitHeight
+            contentH: network.implicitHeight
 
-            Modules.Wifi {
-                id: wifi
+            Modules.Network {
+                id: network
                 onExpandedChanged: {
                     if (expanded) {
                         power.closeConfirmation()
@@ -188,7 +187,7 @@ PanelWindow {
                 id: volume
                 onExpandedChanged: {
                     if (expanded) {
-                        wifi.expanded = false
+                        network.expanded = false
                         power.closeConfirmation()
                         clock.pinned = false
                         clock.expanded = false
@@ -212,7 +211,7 @@ PanelWindow {
                 barWindow: window
                 onConfirmationOpenChanged: {
                     if (confirmationOpen) {
-                        wifi.expanded = false
+                        network.expanded = false
                         volume.expanded = false
                         clock.pinned = false
                         clock.expanded = false
