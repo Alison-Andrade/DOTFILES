@@ -6,3 +6,7 @@ __pycache__/
 venv/
 *.bak
 *.save
+
+# hypr: estado local de cada PC
+hypr/.config/hypr/hyprpaper.conf
+hypr/.config/hypr/hyprland-gui.lua
