@@ -1,7 +1,7 @@
 # DOTFILES
 
 Minhas configurações pessoais e arquivos de configuração (dotfiles) para meu ambiente Linux:
-Arch Linux + Hyprland, num desktop e num laptop.
+Arch Linux + Hyprland.
 
 ## Organização
 
@@ -48,10 +48,10 @@ Os arquivos em `~/.config` são links para este repositório: editar um é edita
 
 ```sh
 cd ~/dotfiles
-git pull                  # trazer o que mudou no outro PC
-git add -A && git commit  # registrar as mudanças
+git pull                  
+git add -A && git commit  
 git push
 
-stow -R quickshell        # recriar os links depois de adicionar/remover arquivos
-stow -D quickshell        # remover os links de um pacote
+stow -R quickshell        
+stow -D quickshell        
 ```
