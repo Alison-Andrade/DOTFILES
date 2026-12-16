@@ -150,24 +150,6 @@ PanelWindow {
         }
 
         Modules.ModuleBox {
-            id: networkBox
-            Layout.alignment: Qt.AlignTop
-            contentH: network.implicitHeight
-
-            Modules.Network {
-                id: network
-                onExpandedChanged: {
-                    if (expanded) {
-                        power.closeConfirmation()
-                        volume.expanded = false
-                        clock.pinned = false
-                        clock.expanded = false
-                    }
-                }
-            }
-        }
-
-        Modules.ModuleBox {
             id: batteryBox
             visible: battery.available
             Layout.alignment: Qt.AlignTop
@@ -200,6 +182,24 @@ PanelWindow {
             id: trayBox
             Layout.alignment: Qt.AlignTop
             Modules.Tray { id: tray }
+        }
+
+        Modules.ModuleBox {
+            id: networkBox
+            Layout.alignment: Qt.AlignTop
+            contentH: network.implicitHeight
+
+            Modules.Network {
+                id: network
+                onExpandedChanged: {
+                    if (expanded) {
+                        power.closeConfirmation()
+                        volume.expanded = false
+                        clock.pinned = false
+                        clock.expanded = false
+                    }
+                }
+            }
         }
 
         Modules.ModuleBox {
