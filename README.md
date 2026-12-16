@@ -13,6 +13,7 @@ arquivos ficam no mesmo caminho em que vão parar a partir da pasta pessoal (`~`
 | `hypr`       | `~/.config/hypr`        | Hyprland (config em Lua), hypridle, hyprlock |
 | `quickshell` | `~/.config/quickshell`  | Barra e menus feitos com Quickshell       |
 | `kitty`      | `~/.config/kitty`       | Terminal kitty                            |
+| `rofi`       | `~/.config/rofi`        | Lançador rofi, tema rounded-gray-dark     |
 | `zsh`        | `~/.zshrc`, `~/.p10k.zsh` | zsh com oh-my-zsh e tema powerlevel10k  |
 
 ### Diferenças entre as máquinas
@@ -30,7 +31,7 @@ pelo seletor de papel de parede) e `hypr/.config/hypr/hyprland-gui.lua` (gerado 
 ## Instalação numa máquina nova
 
 ```sh
-sudo pacman -S git stow zsh kitty
+sudo pacman -S git stow zsh kitty rofi
 git clone https://github.com/Alison-Andrade/DOTFILES.git ~/dotfiles
 cd ~/dotfiles
 
@@ -38,9 +39,10 @@ cd ~/dotfiles
 mv ~/.config/hypr ~/.config/hypr.bak
 mv ~/.config/quickshell ~/.config/quickshell.bak
 mv ~/.config/kitty ~/.config/kitty.bak
+mv ~/.config/rofi ~/.config/rofi.bak
 mv ~/.zshrc ~/.zshrc.bak; mv ~/.p10k.zsh ~/.p10k.zsh.bak
 
-stow hypr quickshell kitty zsh
+stow hypr quickshell kitty rofi zsh
 ```
 
 O `.zshrc` usa o oh-my-zsh, o tema powerlevel10k e dois plugins, que não ficam neste repositório:
