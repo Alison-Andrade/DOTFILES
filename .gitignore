@@ -1,0 +1,8 @@
+# Gerados / locais
+.qmlls.ini
+.vscode/
+__pycache__/
+*.pyc
+venv/
+*.bak
+*.save

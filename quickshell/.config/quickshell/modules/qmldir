@@ -1,0 +1,8 @@
+singleton Theme 1.0 Theme.qml
+singleton NightLightService 1.0 NightLightService.qml
+singleton IdleInhibitService 1.0 IdleInhibitService.qml
+singleton Holidays 1.0 Holidays.qml
+WifiMenu 1.0 WifiMenu.qml
+WifiEnterprise 1.0 WifiEnterprise.qml
+VolumeMenu 1.0 VolumeMenu.qml
+MonthCalendar 1.0 MonthCalendar.qml
