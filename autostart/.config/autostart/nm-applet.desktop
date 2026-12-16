@@ -1,0 +1,5 @@
+# Sobrepõe /etc/xdg/autostart/nm-applet.desktop: a rede fica no menu do Quickshell.
+[Desktop Entry]
+Type=Application
+Name=NetworkManager Applet
+Hidden=true

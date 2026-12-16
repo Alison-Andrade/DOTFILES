@@ -15,6 +15,7 @@ arquivos ficam no mesmo caminho em que vão parar a partir da pasta pessoal (`~`
 | `kitty`      | `~/.config/kitty`       | Terminal kitty                            |
 | `rofi`       | `~/.config/rofi`        | Lançador rofi, tema rounded-gray-dark     |
 | `zsh`        | `~/.zshrc`, `~/.p10k.zsh` | zsh com oh-my-zsh e tema powerlevel10k  |
+| `autostart`  | `~/.config/autostart`   | Desliga autostarts do sistema (nm-applet) |
 
 ### Diferenças entre as máquinas
 
@@ -42,7 +43,10 @@ mv ~/.config/kitty ~/.config/kitty.bak
 mv ~/.config/rofi ~/.config/rofi.bak
 mv ~/.zshrc ~/.zshrc.bak; mv ~/.p10k.zsh ~/.p10k.zsh.bak
 
-stow hypr quickshell kitty rofi zsh
+# Crie a pasta antes: assim o stow liga só os arquivos, e não a pasta inteira ao repositório.
+mkdir -p ~/.config/autostart
+
+stow hypr quickshell kitty rofi zsh autostart
 ```
 
 O `.zshrc` usa o oh-my-zsh, o tema powerlevel10k e dois plugins, que não ficam neste repositório:
