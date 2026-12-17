@@ -49,8 +49,9 @@ mkdir -p ~/.config/autostart
 
 stow hypr quickshell kitty rofi zsh autostart
 
-# As notificações são do Quickshell; o dunst, se instalado, disputaria o mesmo nome no D-Bus.
-systemctl --user mask --now dunst.service
+# As notificações são do Quickshell; o dunst ou o mako, se instalados, disputariam o mesmo nome
+# no D-Bus. Não os coloque no autostart dos hosts: o mask não impede quem é iniciado direto.
+systemctl --user mask --now dunst.service mako.service
 ```
 
 O `.zshrc` usa o oh-my-zsh, o tema powerlevel10k e dois plugins, que não ficam neste repositório:

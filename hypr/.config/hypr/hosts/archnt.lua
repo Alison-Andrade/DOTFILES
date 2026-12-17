@@ -33,7 +33,6 @@ return {
     autostart = {
         "hypridle",
         "hyprpaper",
-        "mako",
         -- Manda o que for copiado aqui para a área de transferência do desktop.
         [[wl-paste --watch sh -c 'ssh -i ~/.ssh/lanmouse -o ConnectTimeout=1 alison@192.168.0.110 "WAYLAND_DISPLAY=wayland-1 wl-copy >/dev/null 2>&1"']],
     },
