@@ -234,7 +234,7 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
 hl.bind(mainMod .. " + T", hl.dsp.global("quickshell:toggleWallpaperSelector"))
-
+hl.bind(mainMod .. " + N", hl.dsp.global("quickshell:toggleNotifications"))
 
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("rofi -modi emoji -show emoji"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd('cliphist list | rofi -dmenu | cliphist decode | wl-copy'))
