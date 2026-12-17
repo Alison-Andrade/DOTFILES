@@ -57,6 +57,9 @@ Rectangle {
         default: return "Estado desconhecido"
         }
     }
+    // No hover, só a carga e o tempo restante: o ícone já diz se está carregando.
+    readonly property string batterySummary: percentage + "%"
+                                             + (remainingTime > 0 ? " · " + formatTime(remainingTime) : "")
     readonly property string batteryDetails: percentage + "% · " + batteryStatus
                                              + (remainingTime > 0 ? " · " + formatTime(remainingTime) : "")
 
@@ -84,12 +87,12 @@ Rectangle {
         return profile.label + (degraded && profile.value === current ? " (limitado)" : "")
     }
 
-    // Com o mouse num perfil, o texto mostra o nome dele; senão, bateria e perfil atual.
+    // Com o mouse num perfil, o texto mostra o nome dele; senão, a bateria ou, sem ela,
+    // o perfil atual (com bateria, o atual já aparece com contorno entre os botões).
     readonly property string details: {
         const hovered = profiles.find(p => p.value === hoveredProfile)
         if (hovered) return profileLabel(hovered)
-        const profile = profileLabel(currentProfile)
-        return hasBattery ? batteryDetails + " · " + profile : profile
+        return hasBattery ? batterySummary : profileLabel(currentProfile)
     }
     readonly property color detailsColor: lowBattery && hoveredProfile === -1 ? Theme.dangerColor
         : degraded && (hoveredProfile === -1 || hoveredProfile === current) ? Theme.dangerColor
@@ -109,12 +112,12 @@ Rectangle {
     }
 
     function batteryIcon(level, isCharging) {
-        if (isCharging) return "󰂄"
-        if (level <= 0.1) return ""
-        if (level <= 0.35) return ""
-        if (level <= 0.6) return ""
-        if (level <= 0.85) return ""
-        return ""
+        if (isCharging) return String.fromCodePoint(0xf0084)
+        if (level <= 0.1) return String.fromCodePoint(0xf244)
+        if (level <= 0.35) return String.fromCodePoint(0xf243)
+        if (level <= 0.6) return String.fromCodePoint(0xf242)
+        if (level <= 0.85) return String.fromCodePoint(0xf241)
+        return String.fromCodePoint(0xf240)
     }
 
     function formatTime(seconds) {
@@ -288,6 +291,9 @@ Rectangle {
             visible: root.hasBattery
             Layout.preferredWidth: 28
             Layout.preferredHeight: 28
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: "Bateria: " + root.batteryDetails
 
             Text {
                 anchors.centerIn: parent
