@@ -22,8 +22,21 @@ Singleton {
     readonly property bool available: device !== "" && max > 0 && raw >= 0
     readonly property real value: available ? Math.pow(Math.min(raw, max) / max, 1 / exponent) : 0
 
-    // Só para mudanças depois da primeira leitura.
+    // Até quando (ms) as mudanças não contam como ajuste do usuário.
+    property real quietUntil: 0
+
+    // Só para mudanças depois da primeira leitura, e não para as do hypridle.
     signal adjusted()
+
+    // O hypridle chama "qs ipc call brightness quiet" antes de escurecer ou
+    // restaurar a tela, para essas mudanças não abrirem o OSD.
+    IpcHandler {
+        target: "brightness"
+
+        function quiet(): void {
+            root.quietUntil = Date.now() + 1500
+        }
+    }
 
     Process {
         running: true
@@ -51,7 +64,7 @@ Singleton {
             if (isNaN(next) || next === root.raw) return
             const first = root.raw < 0
             root.raw = next
-            if (!first) root.adjusted()
+            if (!first && Date.now() > root.quietUntil) root.adjusted()
         }
     }
 }
