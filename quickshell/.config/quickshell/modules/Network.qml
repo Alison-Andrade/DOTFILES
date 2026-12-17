@@ -1,5 +1,8 @@
 import QtQuick
+import QtQuick.Effects
+import Quickshell
 import Quickshell.Networking
+import Quickshell.Widgets
 import "." as Modules
 
 // Módulo de rede da barra: um ícone para cabo, Wi-Fi ou sem conexão, com selo de VPN,
@@ -44,6 +47,9 @@ FocusScope {
         if (wired) return glyphs.cableOff
         return glyphs.offline
     }
+
+    // Com cabo, a barra mostra o mesmo ícone do nm-applet, tirado do tema de ícones (Vimix).
+    readonly property bool themeIcon: icon === glyphs.ethernet
 
     readonly property real targetWidth: expanded ? expandedWidth : iconRow.implicitWidth + padding * 2
     readonly property real targetHeight: expanded ? menu.y + menu.implicitHeight + 12 : 28
@@ -108,10 +114,24 @@ FocusScope {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: !root.themeIcon
                     text: root.icon
                     color: root.limited ? Theme.dangerColor : Theme.foregroundColor
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
+                }
+
+                IconImage {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.themeIcon
+                    implicitSize: 16
+                    source: Quickshell.iconPath("nm-device-wired")
+                    // Internet limitada: pinta o ícone com a cor de alerta, como o glifo faria.
+                    layer.enabled: root.limited
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: Theme.dangerColor
+                    }
                 }
 
                 // Selo: o tráfego de internet está passando por uma VPN.
