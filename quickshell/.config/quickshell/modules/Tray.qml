@@ -18,6 +18,10 @@ Rectangle {
     readonly property var menuWindow: menuLoader.item
     property bool menuRequested: false
 
+    // Ícones que já têm módulo próprio na barra. O blueman-tray só mostra o ícone;
+    // o blueman-applet (agente de pareamento) continua rodando.
+    property var hiddenIds: ["blueman"]
+
     function closeMenu() {
         menuLoader.item?.close()
     }
@@ -49,7 +53,7 @@ Rectangle {
         spacing: 6
 
         Repeater {
-            model: SystemTray.items
+            model: SystemTray.items.values.filter(item => !root.hiddenIds.includes(item.id))
 
             delegate: Item {
                 id: trayIcon
