@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-// Elo entre o módulo de volume da barra e a pílula (VolumeOsd): a barra avisa
+// Elo entre o módulo de volume da barra e a pílula (Osd): a barra avisa
 // quando ela mesma muda o volume, e a pílula ignora essas mudanças. Guarda
 // também o que os dois (e o mixer) mostram em comum, como o ícone do volume.
 QtObject {

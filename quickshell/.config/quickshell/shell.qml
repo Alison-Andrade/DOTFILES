@@ -17,6 +17,6 @@ ShellRoot {
     }
 
     Modules.DisplayModeMenu {}
-    Modules.VolumeOsd {}
+    Modules.Osd {}
     Modules.NotificationPopups {}
 }

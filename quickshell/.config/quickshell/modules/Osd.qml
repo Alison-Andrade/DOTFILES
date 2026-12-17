@@ -4,8 +4,9 @@ import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 
 // Pílula no rodapé da tela que aparece quando o volume ou o mudo do sink padrão
-// mudam (teclas de mídia via wpctl, por exemplo) e some sozinha depois de um tempo.
-// Não aparece para mudanças feitas pelo módulo de volume da barra.
+// mudam (teclas de mídia via wpctl, por exemplo), ou quando o brilho da tela muda,
+// e some sozinha depois de um tempo. Volume e brilho dividem a mesma pílula: mostra
+// o último que mudou. Não aparece para mudanças feitas pelo módulo de volume da barra.
 Scope {
     id: root
 
@@ -15,6 +16,12 @@ Scope {
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
+
+    // "volume" ou "brightness": o que a pílula mostra agora.
+    property string kind: "volume"
+    readonly property bool showingBrightness: kind === "brightness"
+    readonly property real level: showingBrightness ? BrightnessService.value : volume
+    readonly property bool levelMuted: !showingBrightness && muted
 
     // Só reage depois que o sink se estabiliza, para não aparecer ao iniciar
     // o shell nem ao trocar o dispositivo de saída.
@@ -28,8 +35,8 @@ Scope {
     }
 
     onSinkChanged: root.disarm()
-    onVolumeChanged: root.show()
-    onMutedChanged: root.show()
+    onVolumeChanged: root.showVolume()
+    onMutedChanged: root.showVolume()
     Component.onCompleted: root.disarm()
 
     function disarm() {
@@ -37,9 +44,25 @@ Scope {
         armTimer.restart()
     }
 
-    function show() {
+    Connections {
+        target: BrightnessService
+        function onAdjusted() { root.show("brightness") }
+    }
+
+    function showVolume() {
         // Mudanças feitas pelo módulo de volume da barra já aparecem nele mesmo.
         if (!root.armed || !root.sink?.ready || VolumeOsdState.changedByBar()) return
+        root.show("volume")
+    }
+
+    function brightnessIcon(value) {
+        if (value < 0.34) return "󰃞"
+        if (value < 0.67) return "󰃟"
+        return "󰃠"
+    }
+
+    function show(kind) {
+        root.kind = kind
         if (!root.shown) root.shownScreen = Monitors.focusedScreen()
         unmapTimer.stop()
         root.mapped = true
@@ -86,7 +109,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
 
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell:volumeosd"
+            WlrLayershell.namespace: "quickshell:osd"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             // Máscara vazia: a pílula não captura cliques.
@@ -127,8 +150,9 @@ Scope {
                         // Largura fixa para a pílula não "pular" quando o ícone muda.
                         width: iconMetrics.advanceWidth
                         horizontalAlignment: Text.AlignHCenter
-                        text: VolumeOsdState.iconFor(root.volume, root.muted)
-                        color: root.muted ? Theme.dangerColor : Theme.foregroundColor
+                        text: root.showingBrightness ? root.brightnessIcon(root.level)
+                            : VolumeOsdState.iconFor(root.volume, root.muted)
+                        color: root.levelMuted ? Theme.dangerColor : Theme.foregroundColor
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize + 2
 
@@ -143,8 +167,8 @@ Scope {
                     VolumeSlider {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 160
-                        value: root.volume
-                        muted: root.muted
+                        value: root.level
+                        muted: root.levelMuted
                         interactive: false
                         animated: true
                     }
@@ -153,9 +177,9 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         width: percentMetrics.advanceWidth
                         horizontalAlignment: Text.AlignRight
-                        text: Math.round(root.volume * 100) + "%"
+                        text: Math.round(root.level * 100) + "%"
                         color: Theme.foregroundColor
-                        opacity: root.muted ? 0.5 : 1
+                        opacity: root.levelMuted ? 0.5 : 1
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
 
