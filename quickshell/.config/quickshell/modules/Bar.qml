@@ -57,7 +57,7 @@ PanelWindow {
             } },
             { item: networkBox, open: network.expanded, close: () => network.expanded = false },
             { item: bluetoothBox, open: bluetooth.expanded, close: () => bluetooth.expanded = false },
-            { item: batteryBox, open: battery.expanded, close: () => battery.expanded = false },
+            { item: energyBox, open: energy.expanded, close: () => energy.expanded = false },
             { item: volumeBox, open: volume.expanded, close: () => volume.expanded = false },
             { item: trayBox, open: tray.menuOpen, close: () => tray.closeMenu() },
             { item: powerBox, open: power.expanded || power.confirmationOpen, close: () => {
@@ -116,10 +116,6 @@ PanelWindow {
         anchors.leftMargin: 0
         spacing: 0
 
-        // Modules.ModuleBox {
-        //     Modules.Menu {}
-        // }
-
         Modules.ModuleBox {
             Modules.Workspaces {
                 monitor: window.hyprMonitor
@@ -159,10 +155,14 @@ PanelWindow {
         anchors.top: topBorderStrip.bottom
         spacing: 1
 
+        // Bateria (quando há) e perfil de energia.
         Modules.ModuleBox {
+            id: energyBox
             Layout.alignment: Qt.AlignTop
 
-            Modules.PowerProfileSelector {}
+            Modules.Energy {
+                id: energy
+            }
         }
 
         Modules.ModuleBox {
@@ -170,16 +170,6 @@ PanelWindow {
 
             Modules.IdleInhibit {
                 barWindow: window
-            }
-        }
-
-        Modules.ModuleBox {
-            id: batteryBox
-            visible: battery.available
-            Layout.alignment: Qt.AlignTop
-
-            Modules.Battery {
-                id: battery
             }
         }
 

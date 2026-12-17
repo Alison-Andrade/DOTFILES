@@ -231,7 +231,7 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pseudo()) -- dwindle
 hl.bind(mainMod .. " + P", hl.dsp.global("quickshell:toggleDisplayMode")) -- projetor/segunda tela
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 
 hl.bind(mainMod .. " + T", hl.dsp.global("quickshell:toggleWallpaperSelector"))
 hl.bind(mainMod .. " + N", hl.dsp.global("quickshell:toggleNotifications"))

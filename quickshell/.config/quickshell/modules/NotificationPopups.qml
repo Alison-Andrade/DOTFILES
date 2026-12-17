@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import "." as Modules
 
@@ -22,20 +21,11 @@ Scope {
     onActiveChanged: {
         if (active) {
             unmapTimer.stop()
-            root.shownScreen = root.focusedScreen()
+            root.shownScreen = Monitors.focusedScreen()
             root.mapped = true
         } else {
             unmapTimer.restart()
         }
-    }
-
-    function focusedScreen() {
-        const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-        const screens = Quickshell.screens
-        for (let i = 0; i < screens.length; i++) {
-            if (screens[i].name === name) return screens[i]
-        }
-        return screens.length > 0 ? screens[0] : null
     }
 
     // Desmapeia a janela só depois da animação de saída do último popup.

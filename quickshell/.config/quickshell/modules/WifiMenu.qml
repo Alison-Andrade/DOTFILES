@@ -22,34 +22,6 @@ Item {
         function onEnterpriseLoaded(profile) { enterpriseForm.loadProfile(profile) }
     }
 
-    component ActionButton: Rectangle {
-        id: button
-        property string text
-        signal clicked()
-        implicitWidth: label.implicitWidth + 20
-        implicitHeight: 28
-        radius: 4
-        color: buttonArea.containsMouse ? Theme.hoverColor : "transparent"
-        border.color: Theme.hoverColor
-        opacity: enabled ? 1 : 0.4
-
-        Text {
-            id: label
-            anchors.centerIn: parent
-            text: button.text
-            color: Theme.foregroundColor
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSize - 1
-        }
-        MouseArea {
-            id: buttonArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.clicked()
-        }
-    }
-
     ColumnLayout {
         id: content
         width: parent.width
@@ -69,7 +41,7 @@ Item {
                 font.pixelSize: Theme.fontSize - 1
             }
 
-            ActionButton {
+            Modules.MenuButton {
                 objectName: "wifiPowerButton"
                 text: root.controller.wifiEnabled ? "Desligar" : "Ligar"
                 enabled: root.controller.hardwareEnabled
@@ -168,7 +140,7 @@ Item {
                         font.pixelSize: Theme.fontSize - 2
                     }
 
-                    ActionButton {
+                    Modules.MenuButton {
                         objectName: "wifiForgetButton"
                         text: "Esquecer"
                         visible: networkRow.modelData.known
@@ -241,11 +213,11 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
-                ActionButton {
+                Modules.MenuButton {
                     text: "Cancelar"
                     onClicked: root.controller.cancelPassword()
                 }
-                ActionButton {
+                Modules.MenuButton {
                     objectName: "wifiConnectButton"
                     text: "Conectar"
                     enabled: passwordInput.text.length > 0 && !root.controller.busy

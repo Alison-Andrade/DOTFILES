@@ -44,17 +44,8 @@ Scope {
         return 0
     }
 
-    function focusedScreen() {
-        const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-        const screens = Quickshell.screens
-        for (let i = 0; i < screens.length; i++) {
-            if (screens[i].name === name) return screens[i]
-        }
-        return screens.length > 0 ? screens[0] : null
-    }
-
     function show() {
-        root.shownScreen = root.focusedScreen()
+        root.shownScreen = Monitors.focusedScreen()
         root.userMoved = false
         root.cycled = false
         root.selected = root.modeIndex(root.currentMode)

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import "." as Modules
 
 FocusScope {
@@ -29,12 +28,12 @@ FocusScope {
     property PanelWindow barWindow
 
     property bool expanded: false
-    readonly property bool hovering: powerArea.containsMouse 
+    readonly property bool hovering: poweroff.hovered
                                 || nightLight.hovered
-                                || logoutArea.containsMouse
-                                || rebootArea.containsMouse
-                                || lockArea.containsMouse
-                                || suspendArea.containsMouse
+                                || logout.hovered
+                                || reboot.hovered
+                                || lock.hovered
+                                || suspend.hovered
                                 || root.confirmationOpen
 
     onHoveringChanged: {
@@ -50,15 +49,6 @@ FocusScope {
         id: colapseTimer
         interval: 200
         onTriggered: root.expanded = false
-    }
-
-    Process {
-        id: sysCommand
-    }
-
-    function runCmd(cmd) {
-        sysCommand.command = ["sh", "-c", cmd]
-        sysCommand.running = true
     }
 
     function openConfirmation(restart) {
@@ -79,9 +69,9 @@ FocusScope {
 
     function confirmAction() {
         if (!root.confirmationOpen) return
-        const command = root.confirmingReboot ? "systemctl reboot" : "poweroff"
+        const command = root.confirmingReboot ? "reboot" : "poweroff"
         root.closeConfirmation()
-        root.runCmd(command)
+        Quickshell.execDetached(["systemctl", command])
     }
 
     Item {
@@ -198,192 +188,49 @@ FocusScope {
             }
         }
 
-        Rectangle {
+        Modules.IconButton {
             id: suspend
-            implicitHeight: 28
-            implicitWidth: root.expanded ? 28 : 0
-            clip: true
-            visible: implicitWidth > 0
-
-            color: suspendArea.containsMouse ? Theme.hoverColor : "transparent"
-            radius: 4
-
-            Behavior on implicitWidth {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
-                }
-            }
-
-
-            Text {
-                text: "󰤄"
-                anchors.centerIn: parent
-                font.pixelSize: Theme.fontSize
-                font.family: Theme.fontFamily
-                color: Theme.foregroundColor
-            }
-
-            MouseArea {
-                id: suspendArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.runCmd("systemctl suspend")
-            }
+            icon: "󰤄"
+            name: "Suspender"
+            shown: root.expanded
+            onClicked: Quickshell.execDetached(["systemctl", "suspend"])
         }
 
-        Rectangle {
+        Modules.IconButton {
             id: lock
-            implicitHeight: 28
-            implicitWidth: root.expanded ? 28 : 0
-            clip: true
-            visible: implicitWidth > 0
-
-            color: lockArea.containsMouse ? Theme.hoverColor : "transparent"
-            radius: 4
-
-            Behavior on implicitWidth {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
-                }
-            }
-
-            Text {
-                text: "󰌾"
-                anchors.centerIn: parent
-                font.pixelSize: Theme.fontSize
-                font.family: Theme.fontFamily
-                color: Theme.foregroundColor
-            }
-
-            MouseArea {
-                id: lockArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-
-
-                onClicked: root.runCmd("hyprlock")
-            }
+            icon: "󰌾"
+            name: "Bloquear"
+            shown: root.expanded
+            // Passa pelo hypridle (lock_cmd), que evita abrir um segundo hyprlock.
+            onClicked: Quickshell.execDetached(["loginctl", "lock-session"])
         }
 
-        Rectangle {
+        Modules.IconButton {
             id: logout
-            implicitHeight: 28
-            implicitWidth: root.expanded ? 28 : 0
-            clip: true
-            visible: implicitWidth > 0
-
-            color: logoutArea.containsMouse ? Theme.hoverColor : "transparent"
-            radius: 4
-
-            Behavior on implicitWidth {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
-                }
-            }
-
-            Text {
-                text: "󰍃"
-                anchors.centerIn: parent
-                font.pixelSize: Theme.fontSize
-                font.family: Theme.fontFamily
-                color: Theme.foregroundColor
-            }
-
-            MouseArea {
-                id: logoutArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-
-                onClicked: root.runCmd("loginctl kill-session $XDG_SESSION_ID")
-            }
+            icon: "󰍃"
+            name: "Sair da sessão"
+            shown: root.expanded
+            // A sessão roda sob o uwsm, que encerra os serviços dela em ordem.
+            onClicked: Quickshell.execDetached(["uwsm", "stop"])
         }
 
-        Rectangle {
+        Modules.IconButton {
             id: reboot
-            implicitHeight: 28
-            implicitWidth: root.expanded ? 28 : 0
-            clip: true
-            visible: implicitWidth > 0
-
-            color: rebootArea.containsMouse || (root.confirmationOpen && root.confirmingReboot)
-                ? Theme.hoverColor : "transparent"
-            radius: 4
-
-            Accessible.role: Accessible.Button
-            Accessible.name: "Reiniciar"
-            Accessible.onPressAction: root.openConfirmation(true)
-
-            Behavior on implicitWidth {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
-
-            Behavior on color {
-                ColorAnimation { duration: 150 }
-            }
-
-            Text {
-                text: ""
-                anchors.centerIn: parent
-                font.pixelSize: Theme.fontSize
-                font.family: Theme.fontFamily
-                color: root.confirmationOpen && root.confirmingReboot ? Theme.dangerColor : Theme.foregroundColor
-            }
-
-            MouseArea {
-                id: rebootArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openConfirmation(true)
-            }
+            icon: ""
+            name: "Reiniciar"
+            shown: root.expanded
+            highlighted: root.confirmationOpen && root.confirmingReboot
+            iconColor: highlighted ? Theme.dangerColor : Theme.foregroundColor
+            onClicked: root.openConfirmation(true)
         }
 
-        Rectangle {
+        Modules.IconButton {
             id: poweroff
-            implicitHeight: 28
-            implicitWidth: 28
-
-            color: powerArea.containsMouse || (root.confirmationOpen && !root.confirmingReboot)
-                ? Theme.hoverColor : "transparent"
-            radius: 4
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
-                }
-            }
-
-            Text {
-                text: "⏻"
-                anchors.centerIn: parent
-                font.pixelSize: Theme.fontSize
-                font.family: Theme.fontFamily
-                color: root.confirmationOpen && !root.confirmingReboot ? Theme.dangerColor : Theme.foregroundColor
-            }
-
-            MouseArea {
-                id: powerArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-
-                onClicked: root.openConfirmation(false)
-            }
+            icon: "⏻"
+            name: "Desligar"
+            highlighted: root.confirmationOpen && !root.confirmingReboot
+            iconColor: highlighted ? Theme.dangerColor : Theme.foregroundColor
+            onClicked: root.openConfirmation(false)
         }
     }
 }

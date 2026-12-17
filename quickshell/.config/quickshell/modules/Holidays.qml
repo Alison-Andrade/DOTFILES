@@ -58,7 +58,7 @@ QtObject {
         if (year >= 2024) add(11, 20, "Consciência Negra")
         add(12, 25, "Natal")
         add(10, 29, "Aniversário de João Câmara") // feriado municipal
-        add(12, 08, "Dia de Nossa Senhora Mãe dos Homens") // feriado municipal
+        add(12, 8, "Dia de Nossa Senhora Mãe dos Homens") // feriado municipal
 
         root._cache[year] = map
         return map

@@ -164,7 +164,7 @@ Item {
         }
     }
 
-    // Por cima do relógio (que tem o próprio clique): esquerdo abre o calendário,
+    // Por cima do relógio: esquerdo abre o calendário,
     // direito liga e desliga o "não perturbe".
     MouseArea {
         objectName: "clockOpenCalendar"

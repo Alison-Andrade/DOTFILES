@@ -176,7 +176,8 @@ Rectangle {
 
                     Modules.MenuButton {
                         required property NotificationAction modelData
-                        text: modelData.text
+                        // A ação é destruída junto com a notificação, antes do botão.
+                        text: modelData?.text ?? ""
                         onClicked: {
                             NotificationService.invoke(root.notification, modelData)
                             root.activated()

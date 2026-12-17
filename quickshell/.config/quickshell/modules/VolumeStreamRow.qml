@@ -79,49 +79,19 @@ Item {
                 font.pixelSize: Theme.fontSize - 2
             }
 
-            Item {
+            VolumeSlider {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 14
-
-                Rectangle {
-                    id: track
-                    width: parent.width
-                    height: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    radius: height / 2
-                    color: Theme.hoverColor
-
-                    Rectangle {
-                        width: track.width * Math.max(0, Math.min(1, row.volume))
-                        height: parent.height
-                        radius: height / 2
-                        color: Theme.foregroundColor
-                        opacity: row.muted ? 0.4 : 1
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    // Arrastar o volume não pode rolar a lista.
-                    preventStealing: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: mouse => row.controller.setStreamVolume(row.node, mouse.x / track.width)
-                    onPositionChanged: mouse => {
-                        if (pressed) row.controller.setStreamVolume(row.node, mouse.x / track.width)
-                    }
-                    onWheel: wheel => {
-                        if (wheel.angleDelta.y !== 0)
-                            row.controller.setStreamVolume(row.node, row.volume + (wheel.angleDelta.y > 0 ? 0.02 : -0.02))
-                    }
-                }
+                value: row.volume
+                muted: row.muted
+                onMoved: value => row.controller.setStreamVolume(row.node, value)
             }
         }
 
         Text {
             Layout.preferredWidth: percentMetrics.advanceWidth
             horizontalAlignment: Text.AlignRight
-            text: row.muted ? row.controller.iconFor(0, true) : Math.round(row.volume * 100) + "%"
+            text: row.muted ? VolumeOsdState.iconFor(0, true) : Math.round(row.volume * 100) + "%"
             color: Theme.foregroundColor
             opacity: row.muted ? 0.6 : 1
             font.family: Theme.fontFamily

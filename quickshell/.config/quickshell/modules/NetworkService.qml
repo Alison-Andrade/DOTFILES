@@ -131,7 +131,9 @@ Singleton {
     Timer {
         running: true
         repeat: true
-        interval: root.watchers > 0 ? 4000 : 30000
+        // Menu fechado: o "nmcli monitor" já avisa das mudanças do NetworkManager; o
+        // timer só cobre o que ele não vê (Tailscale, portal cativo).
+        interval: root.watchers > 0 ? 4000 : 120000
         onTriggered: root.refresh()
     }
 

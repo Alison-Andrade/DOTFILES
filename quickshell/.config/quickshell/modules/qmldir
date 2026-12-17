@@ -5,6 +5,7 @@ singleton Holidays 1.0 Holidays.qml
 singleton VolumeOsdState 1.0 VolumeOsdState.qml
 singleton NetworkService 1.0 NetworkService.qml
 singleton NotificationService 1.0 NotificationService.qml
+singleton Monitors 1.0 Monitors.qml
 WifiMenu 1.0 WifiMenu.qml
 NetworkMenu 1.0 NetworkMenu.qml
 WifiEnterprise 1.0 WifiEnterprise.qml
@@ -13,5 +14,7 @@ MonthCalendar 1.0 MonthCalendar.qml
 BluetoothMenu 1.0 BluetoothMenu.qml
 NotificationCard 1.0 NotificationCard.qml
 MenuButton 1.0 MenuButton.qml
-PowerProfileSelector 1.0 PowerProfileSelector.qml
+Energy 1.0 Energy.qml
 VolumeStreamRow 1.0 VolumeStreamRow.qml
+IconButton 1.0 IconButton.qml
+VolumeSlider 1.0 VolumeSlider.qml

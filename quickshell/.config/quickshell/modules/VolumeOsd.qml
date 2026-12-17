@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 
@@ -38,30 +37,14 @@ Scope {
         armTimer.restart()
     }
 
-    function focusedScreen() {
-        const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-        const screens = Quickshell.screens
-        for (let i = 0; i < screens.length; i++) {
-            if (screens[i].name === name) return screens[i]
-        }
-        return screens.length > 0 ? screens[0] : null
-    }
-
     function show() {
         // Mudanças feitas pelo módulo de volume da barra já aparecem nele mesmo.
         if (!root.armed || !root.sink?.ready || VolumeOsdState.changedByBar()) return
-        if (!root.shown) root.shownScreen = root.focusedScreen()
+        if (!root.shown) root.shownScreen = Monitors.focusedScreen()
         unmapTimer.stop()
         root.mapped = true
         root.shown = true
         hideTimer.restart()
-    }
-
-    function iconFor(vol, isMuted) {
-        if (isMuted || vol === 0) return ""
-        if (vol < 0.25) return ""
-        if (vol < 0.6) return ""
-        return ""
     }
 
     Timer {
@@ -144,7 +127,7 @@ Scope {
                         // Largura fixa para a pílula não "pular" quando o ícone muda.
                         width: iconMetrics.advanceWidth
                         horizontalAlignment: Text.AlignHCenter
-                        text: root.iconFor(root.volume, root.muted)
+                        text: VolumeOsdState.iconFor(root.volume, root.muted)
                         color: root.muted ? Theme.dangerColor : Theme.foregroundColor
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize + 2
@@ -157,26 +140,13 @@ Scope {
                         }
                     }
 
-                    Rectangle {
-                        id: track
-
+                    VolumeSlider {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 160
-                        height: 6
-                        radius: height / 2
-                        color: Theme.hoverColor
-
-                        Rectangle {
-                            width: track.width * Math.max(0, Math.min(1, root.volume))
-                            height: parent.height
-                            radius: height / 2
-                            color: Theme.foregroundColor
-                            opacity: root.muted ? 0.4 : 1
-
-                            Behavior on width {
-                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                            }
-                        }
+                        value: root.volume
+                        muted: root.muted
+                        interactive: false
+                        animated: true
                     }
 
                     Text {

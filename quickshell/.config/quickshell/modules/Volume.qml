@@ -22,7 +22,7 @@ FocusScope {
     readonly property var appStreams: Pipewire.nodes.values.filter(node => node.audio && node.isStream && node.isSink)
     // O speech-dispatcher deixa um stream mudo sempre aberto: fica fora do mixer.
     readonly property var mixerStreams: appStreams.filter(node => !node.name.startsWith("speech-dispatcher"))
-    readonly property bool hovering: headerArea.containsMouse || sliderArea.containsMouse || sliderArea.pressed
+    readonly property bool hovering: headerArea.containsMouse || slider.hovered || slider.pressed
     readonly property bool showControls: expanded || controlsExpanded
     readonly property real targetWidth: expanded ? expandedWidth : layout.implicitWidth + padding * 2
     readonly property real targetHeight: expanded ? menu.y + menu.implicitHeight + 12 : 28
@@ -58,7 +58,9 @@ FocusScope {
     }
 
     PwObjectTracker {
-        objects: (root.sink ? root.outputNodes.concat([root.sink]) : root.outputNodes).concat(root.appStreams)
+        // Os aplicativos só aparecem no menu aberto; fechado, só o sink importa.
+        objects: (root.sink ? root.outputNodes.concat([root.sink]) : root.outputNodes)
+            .concat(root.expanded ? root.appStreams : [])
     }
 
     function deviceName(node) {
@@ -123,13 +125,6 @@ FocusScope {
         root.expanded = false
     }
 
-    function iconFor(vol, isMuted) {
-        if (isMuted || vol === 0) return ""
-        if (vol < 0.25) return ""
-        if (vol < 0.6) return ""
-        return ""
-    }
-
     Item {
         width: parent.width
         height: 28
@@ -183,38 +178,15 @@ FocusScope {
                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                 }
 
-                Rectangle {
-                    id: track
+                // Largura fixa: o Item em volta recorta enquanto abre.
+                Modules.VolumeSlider {
+                    id: slider
+                    areaName: "volumeSliderArea"
                     width: 80
-                    height: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    radius: height / 2
-                    color: Theme.hoverColor
-
-                    Rectangle {
-                        width: track.width * Math.max(0, Math.min(1, root.volume))
-                        height: parent.height
-                        radius: height / 2
-                        color: Theme.foregroundColor
-                        opacity: root.muted ? 0.4 : 1
-                    }
-                }
-
-                MouseArea {
-                    id: sliderArea
-                    objectName: "volumeSliderArea"
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-
-                    onPressed: (mouse) => root.setVolume(mouse.x / track.width)
-                    onPositionChanged: (mouse) => {
-                        if (pressed) root.setVolume(mouse.x / track.width)
-                    }
-                    onWheel: (wheel) => {
-                        if (wheel.angleDelta.y !== 0)
-                            root.setVolume(root.volume + (wheel.angleDelta.y > 0 ? 0.02 : -0.02))
-                    }
+                    height: parent.height
+                    value: root.volume
+                    muted: root.muted
+                    onMoved: value => root.setVolume(value)
                 }
             }
 
@@ -239,7 +211,7 @@ FocusScope {
             }
 
             Text {
-                text: root.iconFor(root.volume, root.muted)
+                text: VolumeOsdState.iconFor(root.volume, root.muted)
                 color: Theme.foregroundColor
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize

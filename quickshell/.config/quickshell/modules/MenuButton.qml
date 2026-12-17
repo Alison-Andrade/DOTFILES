@@ -1,6 +1,6 @@
 import QtQuick
 
-// Botão com borda dos menus da barra (mesmo visual do ActionButton do NetworkMenu).
+// Botão com borda dos menus da barra (Wi-Fi, rede, Bluetooth etc.).
 Rectangle {
     id: button
 

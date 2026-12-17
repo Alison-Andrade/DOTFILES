@@ -37,7 +37,7 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        enabled: !NightLightService.stopping
+        enabled: !NightLightService.busy
         onClicked: NightLightService.toggle()
     }
 }
