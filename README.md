@@ -32,7 +32,8 @@ pelo seletor de papel de parede) e `hypr/.config/hypr/hyprland-gui.lua` (gerado 
 ## Instalação numa máquina nova
 
 ```sh
-sudo pacman -S git stow zsh kitty rofi
+# python-pillow: miniaturas da galeria de wallpapers do Quickshell.
+sudo pacman -S git stow zsh kitty rofi python-pillow
 git clone https://github.com/Alison-Andrade/DOTFILES.git ~/dotfiles
 cd ~/dotfiles
 

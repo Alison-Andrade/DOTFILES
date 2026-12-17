@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell
+import Quickshell.Io
 import "." as Modules
 
 Item {
@@ -88,6 +89,23 @@ Item {
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
+    }
+
+    // Here, not in the picker: the picker is unloaded when the menu closes, which would kill a
+    // wallpaper.py still writing hyprpaper.conf.
+    Process {
+        id: wallpaperProc
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (text.trim()) console.warn(text.trim())
+            }
+        }
+    }
+
+    function applyWallpaper(path) {
+        if (wallpaperProc.running) return
+        wallpaperProc.command = ["python3", Quickshell.shellPath("modules/wallpaper.py"), path]
+        wallpaperProc.running = true
     }
 
     function selectMode(newMode) {
@@ -180,10 +198,17 @@ Item {
             font.bold: true
         }
 
-        Modules.WallpaperPicker {
-            visible: root.mode === "wallpaper"
+        // Loaded only while open: see WallpaperPicker.previews.
+        Loader {
+            active: root.mode === "wallpaper"
+            visible: active
             Layout.preferredWidth: 312
             Layout.preferredHeight: 210
+
+            sourceComponent: Modules.WallpaperPicker {
+                busy: wallpaperProc.running
+                onWallpaperChosen: path => root.applyWallpaper(path)
+            }
         }
 
         RowLayout {

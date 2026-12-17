@@ -15,28 +15,60 @@ Item {
     FolderListModel {
         id: wallpaperModel
 
-        folder: "file://" + root.folderPath.split("/").map(encodeURIComponent).join("/")
+        folder: root.fileUrl(root.folderPath)
         nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp"]
         caseSensitive: false
         showDirs: false
         showHidden: true
         sortField: FolderListModel.Name
         sortCaseSensitive: false
+
+        // Also fires once the folder is first read; a run per change keeps new files covered.
+        onCountChanged: root.refreshPreviews()
+    }
+
+    // Applying lives with whoever loads the picker: the picker is unloaded when its menu closes.
+    property bool busy: false
+    signal wallpaperChosen(string path)
+
+    // File name -> preview made by wallpaper_thumbs.py. Decoding the originals here would cost tens of
+    // MB (and a spike of hundreds) that Qt keeps after the picker closes.
+    property var previews: ({})
+    property bool previewsStale: false
+
+    function refreshPreviews() {
+        if (previewProc.running) {
+            root.previewsStale = true
+            return
+        }
+        root.previewsStale = false
+        previewProc.running = true
+    }
+
+    function fileUrl(path) {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/")
     }
 
     Process {
-        id: hyprpaperProc
+        id: previewProc
+        command: ["python3", Quickshell.shellPath("modules/wallpaper_thumbs.py"), root.folderPath]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    if (text.trim()) root.previews = JSON.parse(text)
+                } catch (error) {
+                    console.warn("Miniaturas de wallpaper inválidas: " + error)
+                }
+            }
+        }
         stderr: StdioCollector {
             onStreamFinished: {
                 if (text.trim()) console.warn(text.trim())
             }
         }
-    }
-
-    function applyWallpaper(path) {
-        if (hyprpaperProc.running) return
-        hyprpaperProc.command = ["python3", Quickshell.shellPath("modules/wallpaper.py"), path]
-        hyprpaperProc.running = true
+        onRunningChanged: {
+            if (!running && root.previewsStale) Qt.callLater(root.refreshPreviews)
+        }
     }
 
     GridView {
@@ -52,7 +84,8 @@ Item {
             id: wallpaperItem
 
             required property string filePath
-            required property url fileUrl
+            required property string fileName
+            readonly property string preview: root.previews[fileName] ?? ""
 
             width: grid.cellWidth
             height: grid.cellHeight
@@ -72,7 +105,7 @@ Item {
 
                 Image { 
                     anchors.fill: parent
-                    source: wallpaperItem.fileUrl
+                    source: wallpaperItem.preview ? root.fileUrl(wallpaperItem.preview) : ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
@@ -85,9 +118,9 @@ Item {
 
                     anchors.fill: parent
                     hoverEnabled: true
-                    enabled: !hyprpaperProc.running
+                    enabled: !root.busy
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.applyWallpaper(wallpaperItem.filePath)
+                    onClicked: root.wallpaperChosen(wallpaperItem.filePath)
                 }
             }
         }
