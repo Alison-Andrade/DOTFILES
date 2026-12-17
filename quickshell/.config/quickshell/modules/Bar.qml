@@ -24,14 +24,15 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.exclusiveZone: 32
-    WlrLayershell.keyboardFocus: network.expanded || volume.expanded || power.confirmationOpen
-        || (clock.expanded && clock.pinned)
+    WlrLayershell.keyboardFocus: network.expanded || volume.expanded || bluetooth.expanded
+        || power.confirmationOpen || (clock.expanded && clock.pinned)
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region {
         item: barInteractiveArea
         Region { item: clockBox }
         Region { item: networkBox }
+        Region { item: bluetoothBox }
         Region { item: volumeBox }
         Region { item: powerBox }
     }
@@ -54,6 +55,7 @@ PanelWindow {
                 clock.expanded = false
             } },
             { item: networkBox, open: network.expanded, close: () => network.expanded = false },
+            { item: bluetoothBox, open: bluetooth.expanded, close: () => bluetooth.expanded = false },
             { item: batteryBox, open: battery.expanded, close: () => battery.expanded = false },
             { item: volumeBox, open: volume.expanded, close: () => volume.expanded = false },
             { item: trayBox, open: tray.menuOpen, close: () => tray.closeMenu() },
@@ -62,6 +64,27 @@ PanelWindow {
                 power.expanded = false
             } }
         ]
+    }
+
+    // Abrir um menu fecha os demais.
+    function closeMenusExcept(opened) {
+        if (opened !== clock) {
+            clock.pinned = false
+            clock.expanded = false
+        }
+        if (opened !== network) network.expanded = false
+        if (opened !== volume) volume.expanded = false
+        if (opened !== bluetooth) bluetooth.expanded = false
+        if (opened !== power) power.closeConfirmation()
+    }
+
+    GlobalShortcut {
+        name: "toggleNotifications"
+        onPressed: {
+            if (Hyprland.focusedMonitor === window.hyprMonitor) {
+                clock.toggleNotifications()
+            }
+        }
     }
 
     GlobalShortcut {
@@ -120,13 +143,7 @@ PanelWindow {
             Modules.ClockCalendar {
                 id: clock
                 anchors.centerIn: parent
-                onExpandedChanged: {
-                    if (expanded) {
-                        network.expanded = false
-                        volume.expanded = false
-                        power.closeConfirmation()
-                    }
-                }
+                onExpandedChanged: if (expanded) window.closeMenusExcept(clock)
             }
             
         }
@@ -140,6 +157,12 @@ PanelWindow {
         anchors.rightMargin: 0
         anchors.top: topBorderStrip.bottom
         spacing: 1
+
+        Modules.ModuleBox {
+            Layout.alignment: Qt.AlignTop
+
+            Modules.PowerProfileSelector {}
+        }
 
         Modules.ModuleBox {
             Layout.alignment: Qt.AlignTop
@@ -167,14 +190,7 @@ PanelWindow {
 
             Modules.Volume {
                 id: volume
-                onExpandedChanged: {
-                    if (expanded) {
-                        network.expanded = false
-                        power.closeConfirmation()
-                        clock.pinned = false
-                        clock.expanded = false
-                    }
-                }
+                onExpandedChanged: if (expanded) window.closeMenusExcept(volume)
             }
         }
 
@@ -185,20 +201,25 @@ PanelWindow {
         }
 
         Modules.ModuleBox {
+            id: bluetoothBox
+            visible: bluetooth.available
+            Layout.alignment: Qt.AlignTop
+            contentH: bluetooth.implicitHeight
+
+            Modules.Bluetooth {
+                id: bluetooth
+                onExpandedChanged: if (expanded) window.closeMenusExcept(bluetooth)
+            }
+        }
+
+        Modules.ModuleBox {
             id: networkBox
             Layout.alignment: Qt.AlignTop
             contentH: network.implicitHeight
 
             Modules.Network {
                 id: network
-                onExpandedChanged: {
-                    if (expanded) {
-                        power.closeConfirmation()
-                        volume.expanded = false
-                        clock.pinned = false
-                        clock.expanded = false
-                    }
-                }
+                onExpandedChanged: if (expanded) window.closeMenusExcept(network)
             }
         }
 
@@ -209,14 +230,7 @@ PanelWindow {
             Modules.Power {
                 id: power
                 barWindow: window
-                onConfirmationOpenChanged: {
-                    if (confirmationOpen) {
-                        network.expanded = false
-                        volume.expanded = false
-                        clock.pinned = false
-                        clock.expanded = false
-                    }
-                }
+                onConfirmationOpenChanged: if (confirmationOpen) window.closeMenusExcept(power)
             }
         }
     }

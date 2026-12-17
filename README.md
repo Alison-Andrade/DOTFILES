@@ -24,7 +24,7 @@ A mesma config roda nos dois PCs. O que depende do hardware é resolvido de dois
 - **Hyprland:** `hyprland.lua` é comum e, no fim, carrega `hosts/<hostname>.lua` (monitores, GPU,
   touchpad, regras de workspace, programas extras no autostart). Uma máquina sem arquivo próprio usa
   todas as telas na resolução preferida.
-- **Quickshell:** os módulos detectam o hardware sozinhos (bateria, tela embutida etc.).
+- **Quickshell:** os módulos detectam o hardware sozinhos (bateria, Bluetooth, tela embutida etc.).
 
 Ficam fora do git, porque cada máquina gera os seus: `hypr/.config/hypr/hyprpaper.conf` (escrito
 pelo seletor de papel de parede) e `hypr/.config/hypr/hyprland-gui.lua` (gerado pelo HyprMod).
@@ -47,6 +47,9 @@ mv ~/.zshrc ~/.zshrc.bak; mv ~/.p10k.zsh ~/.p10k.zsh.bak
 mkdir -p ~/.config/autostart
 
 stow hypr quickshell kitty rofi zsh autostart
+
+# As notificações são do Quickshell; o dunst, se instalado, disputaria o mesmo nome no D-Bus.
+systemctl --user mask --now dunst.service
 ```
 
 O `.zshrc` usa o oh-my-zsh, o tema powerlevel10k e dois plugins, que não ficam neste repositório:

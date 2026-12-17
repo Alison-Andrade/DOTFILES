@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import "." as Modules
 
@@ -14,6 +15,13 @@ Item {
     property string mode: "calendar"
     readonly property var calendarLocale: Qt.locale("pt_BR")
     readonly property bool hovering: hoverHandler.hovered
+    // O relógio aberto no calendário mostra as notificações: conta como lidas.
+    readonly property bool showingNotifications: expanded && mode === "calendar"
+    readonly property var bellGlyphs: ({
+        bell: String.fromCodePoint(0xf009a),
+        unread: String.fromCodePoint(0xf116b),
+        dnd: String.fromCodePoint(0xf00a0)
+    })
     readonly property real targetWidth: expanded ? expandedColumn.implicitWidth + 24 : collapsedRow.implicitWidth + 16
     readonly property real targetHeight: expanded ? expandedColumn.implicitHeight + 20 : 28
 
@@ -31,6 +39,7 @@ Item {
         }
     }
     onModeChanged: root.calendarOpen = false
+    onShowingNotificationsChanged: NotificationService.centerOpen = showingNotifications
 
     Behavior on implicitWidth {
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
@@ -60,9 +69,16 @@ Item {
         id: hoverArea
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: root.mode === "calendar" ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: {
-            if (root.mode === "calendar") root.openCalendar()
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                // Direito liga e desliga o "não perturbe", menos em cima da faixa de notificações.
+                const band = notificationBand.mapToItem(hoverArea, 0, 0)
+                if (!notificationBand.visible || mouse.y < band.y) NotificationService.toggleDnd()
+            } else if (root.mode === "calendar") {
+                root.openCalendar()
+            }
         }
     }
 
@@ -90,6 +106,12 @@ Item {
         root.forceActiveFocus()
     }
 
+    // Atalho global: abre o relógio fixado, com as notificações, ou fecha se já estiver assim.
+    function toggleNotifications() {
+        if (root.expanded && root.pinned && root.mode === "calendar") root.expanded = false
+        else root.openCalendar()
+    }
+
     function openCalendar() {
         if (root.calendarOpen) return
         collapseTimer.stop()
@@ -110,13 +132,32 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 100 } }
         
-        Modules.Clock {
-            MouseArea {
-                objectName: "clockOpenCalendar"
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openCalendar()
-            }
+        Modules.Clock {}
+
+        // Aparece quando há notificações guardadas; em destaque se alguma não foi lida.
+        Text {
+            visible: NotificationService.dnd || NotificationService.count > 0
+            text: NotificationService.dnd ? root.bellGlyphs.dnd
+                : NotificationService.unread > 0 ? root.bellGlyphs.unread : root.bellGlyphs.bell
+            color: NotificationService.unread > 0 && !NotificationService.dnd
+                ? Theme.accentColor : Theme.foregroundColor
+            opacity: NotificationService.dnd ? 0.6 : 1
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+        }
+    }
+
+    // Por cima do relógio (que tem o próprio clique): esquerdo abre o calendário,
+    // direito liga e desliga o "não perturbe".
+    MouseArea {
+        objectName: "clockOpenCalendar"
+        anchors.fill: collapsedRow
+        enabled: !root.expanded
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) NotificationService.toggleDnd()
+            else root.openCalendar()
         }
     }
 
@@ -265,6 +306,92 @@ Item {
                         root.openCalendar()
                     }
                 }
+            }
+        }
+
+        // --- NOTIFICAÇÕES ---
+        ColumnLayout {
+            id: notificationBand
+            visible: root.mode === "calendar"
+                && (NotificationService.count > 0 || NotificationService.dnd)
+            Layout.fillWidth: true
+            Layout.preferredWidth: 400
+            Layout.topMargin: 4
+            spacing: 8
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Theme.hoverColor
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Notificações" + (NotificationService.count > 0 ? " · " + NotificationService.count : "")
+                    color: Theme.foregroundColor
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize - 1
+                    font.bold: true
+                }
+
+                Modules.MenuButton {
+                    text: "Não perturbe"
+                    selected: NotificationService.dnd
+                    onClicked: NotificationService.toggleDnd()
+                }
+
+                Modules.MenuButton {
+                    text: "Limpar"
+                    enabled: NotificationService.count > 0
+                    onClicked: NotificationService.clearAll()
+                }
+            }
+
+            ListView {
+                id: notificationList
+                objectName: "clockNotificationList"
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, 300)
+                visible: count > 0
+                spacing: 6
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Controls.ScrollBar.vertical: Controls.ScrollBar { }
+
+                model: ScriptModel {
+                    values: NotificationService.history
+                }
+
+                delegate: Modules.NotificationCard {
+                    id: notificationCard
+                    required property var modelData
+                    notification: modelData
+                    width: notificationList.width
+                    // Abrir o app pela ação padrão fecha o relógio.
+                    onActivated: if (notificationCard.defaultAction) root.expanded = false
+                }
+
+                remove: Transition {
+                    NumberAnimation { property: "opacity"; to: 0; duration: 120 }
+                }
+                displaced: Transition {
+                    NumberAnimation { property: "y"; duration: 160; easing.type: Easing.OutCubic }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: NotificationService.count === 0
+                text: "Não perturbe ativo: os popups estão pausados."
+                wrapMode: Text.WordWrap
+                color: Theme.foregroundColor
+                opacity: 0.65
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize - 2
             }
         }
     }
