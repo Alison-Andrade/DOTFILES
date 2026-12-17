@@ -23,8 +23,8 @@ Item {
         unread: String.fromCodePoint(0xf116b),
         dnd: String.fromCodePoint(0xf00a0)
     })
-    readonly property real targetWidth: expanded ? expandedColumn.implicitWidth + 24 : collapsedRow.implicitWidth + 16
-    readonly property real targetHeight: expanded ? expandedColumn.implicitHeight + 20 : 28
+    readonly property real targetWidth: expanded ? expandedLoader.implicitWidth + 24 : collapsedRow.implicitWidth + 16
+    readonly property real targetHeight: expanded ? expandedLoader.implicitHeight + 20 : 28
 
     implicitWidth: targetWidth
     implicitHeight: targetHeight
@@ -75,8 +75,8 @@ Item {
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
                 // Direito liga e desliga o "não perturbe", menos em cima da faixa de notificações.
-                const band = notificationBand.mapToItem(hoverArea, 0, 0)
-                if (!notificationBand.visible || mouse.y < band.y) NotificationService.toggleDnd()
+                const band = expandedLoader.item?.notificationBand ?? null
+                if (!band?.visible || mouse.y < band.mapToItem(hoverArea, 0, 0).y) NotificationService.toggleDnd()
             } else if (root.mode === "calendar") {
                 root.openCalendar()
             }
@@ -134,7 +134,6 @@ Item {
         if (root.calendarOpen) return
         collapseTimer.stop()
         root.mode = "calendar"
-        monthCalendar.reset()
         root.calendarOpen = true
         root.pinned = true
         root.expanded = true
@@ -180,243 +179,252 @@ Item {
     }
 
     // --- ESTADO EXPANDIDO ---
-    ColumnLayout {
-        id: expandedColumn
+    // Carregado só aberto e durante o fade de saída: fechado, nada disto ocupa memória.
+    Loader {
+        id: expandedLoader
         anchors.centerIn: parent
-        spacing: 8
+        active: root.expanded || opacity > 0
         opacity: root.expanded ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 100 } }
 
-        Text {
-            visible: root.mode === "wallpaper"
-            Layout.fillWidth: true
-            text: "Selecionar wallpaper"
-            color: Theme.foregroundColor
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSize
-            font.bold: true
-        }
+        sourceComponent: ColumnLayout {
+            // Para o clique direito no relógio saber onde fica a faixa de notificações.
+            readonly property Item notificationBand: notificationColumn
+            spacing: 8
 
-        // Loaded only while open: see WallpaperPicker.previews.
-        Loader {
-            active: root.mode === "wallpaper"
-            visible: active
-            Layout.preferredWidth: 312
-            Layout.preferredHeight: 210
-
-            sourceComponent: Modules.WallpaperPicker {
-                busy: wallpaperProc.running
-                onWallpaperChosen: path => root.applyWallpaper(path)
-            }
-        }
-
-        RowLayout {
-            spacing: 16
-            visible: root.mode === "calendar"
-
-            ColumnLayout {
-                Layout.preferredWidth: 208
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 14
-
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: Qt.formatDateTime(clock.date, "hh:mm")
-                    color: Theme.foregroundColor
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize + 14
-                    font.bold: true
-                }
-
-                Modules.SpotifyControls {
-                    Layout.fillWidth: true
-                    onOpenRequested: {
-                        collapseTimer.stop()
-                        root.expanded = false
-                    }
-                    onInteracted: {
-                        collapseTimer.stop()
-                        root.pinned = true
-                    }
-                }
+            Text {
+                visible: root.mode === "wallpaper"
+                Layout.fillWidth: true
+                text: "Selecionar wallpaper"
+                color: Theme.foregroundColor
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                font.bold: true
             }
 
-            Rectangle {
-                Layout.preferredWidth: 1
-                Layout.fillHeight: true
-                Layout.topMargin: 4
-                Layout.bottomMargin: 4
-                color: Theme.hoverColor
-            }
-
-            Modules.MonthCalendar {
-                id: monthCalendar
-                objectName: "clockMonthCalendar"
-                today: clock.date
-                visible: root.calendarOpen
+            // Loaded only while open: see WallpaperPicker.previews.
+            Loader {
+                active: root.mode === "wallpaper"
+                visible: active
                 Layout.preferredWidth: 312
-                Layout.alignment: Qt.AlignVCenter
-                onCloseRequested: root.expanded = false
+                Layout.preferredHeight: 210
+
+                sourceComponent: Modules.WallpaperPicker {
+                    busy: wallpaperProc.running
+                    onWallpaperChosen: path => root.applyWallpaper(path)
+                }
             }
 
-            Item {
-                visible: !root.calendarOpen
-                Layout.alignment: Qt.AlignVCenter
-                implicitWidth: calendarLayout.implicitWidth
-                implicitHeight: calendarLayout.implicitHeight
+            RowLayout {
+                spacing: 16
+                visible: root.mode === "calendar"
 
-                RowLayout {
-                    id: calendarLayout
+                ColumnLayout {
+                    Layout.preferredWidth: 208
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 14
 
-                    spacing: 10
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: Qt.formatDateTime(clock.date, "hh:mm")
+                        color: Theme.foregroundColor
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize + 14
+                        font.bold: true
+                    }
 
-                    Repeater {
-                        model: 5
-
-                        delegate: ColumnLayout {
-                            id: dayCol
-                            required property int index
-
-                            readonly property date dayDate: {
-                                const d = new Date(clock.date)
-                                d.setDate(d.getDate() + (index - 2))
-                                return d
-                            }
-                            readonly property bool isToday: index === 2
-                            readonly property var holiday: Modules.Holidays.holidayAt(dayDate)
-                            readonly property bool isHoliday: holiday !== null && !holiday.optional
-
-                            spacing: 4
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: root.calendarLocale.toString(dayCol.dayDate, "ddd").replace(".", "").toUpperCase()
-                                color: dayCol.isToday ? Theme.foregroundColor : Theme.hoverColor
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSize - 3
-                                font.bold: dayCol.isToday
-                            }
-
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                implicitWidth: 20
-                                implicitHeight: 20
-                                radius: 10
-                                color: dayCol.isToday ? Theme.accentColor : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: dayCol.dayDate.getDate()
-                                    color: dayCol.isToday ? Theme.backgroundColor
-                                        : dayCol.isHoliday ? Theme.dangerColor : Theme.foregroundColor
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSize - 2
-                                    font.bold: dayCol.isToday || dayCol.isHoliday
-                                }
-                            }
+                    Modules.SpotifyControls {
+                        Layout.fillWidth: true
+                        onOpenRequested: {
+                            collapseTimer.stop()
+                            root.expanded = false
+                        }
+                        onInteracted: {
+                            collapseTimer.stop()
+                            root.pinned = true
                         }
                     }
                 }
 
-                MouseArea {
-                    id: calendarArea
-                    objectName: "clockPreviewCalendar"
+                Rectangle {
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    color: Theme.hoverColor
+                }
 
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    anchors.fill: parent
+                Modules.MonthCalendar {
+                    id: monthCalendar
+                    objectName: "clockMonthCalendar"
+                    today: clock.date
+                    visible: root.calendarOpen
+                    Layout.preferredWidth: 312
+                    Layout.alignment: Qt.AlignVCenter
+                    // Sempre abre no mês atual.
+                    onVisibleChanged: if (visible) reset()
+                    onCloseRequested: root.expanded = false
+                }
 
-                    onClicked: {
-                        root.openCalendar()
+                Item {
+                    visible: !root.calendarOpen
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: calendarLayout.implicitWidth
+                    implicitHeight: calendarLayout.implicitHeight
+
+                    RowLayout {
+                        id: calendarLayout
+
+                        spacing: 10
+
+                        Repeater {
+                            model: 5
+
+                            delegate: ColumnLayout {
+                                id: dayCol
+                                required property int index
+
+                                readonly property date dayDate: {
+                                    const d = new Date(clock.date)
+                                    d.setDate(d.getDate() + (index - 2))
+                                    return d
+                                }
+                                readonly property bool isToday: index === 2
+                                readonly property var holiday: Modules.Holidays.holidayAt(dayDate)
+                                readonly property bool isHoliday: holiday !== null && !holiday.optional
+
+                                spacing: 4
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: root.calendarLocale.toString(dayCol.dayDate, "ddd").replace(".", "").toUpperCase()
+                                    color: dayCol.isToday ? Theme.foregroundColor : Theme.hoverColor
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSize - 3
+                                    font.bold: dayCol.isToday
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    implicitWidth: 20
+                                    implicitHeight: 20
+                                    radius: 10
+                                    color: dayCol.isToday ? Theme.accentColor : "transparent"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: dayCol.dayDate.getDate()
+                                        color: dayCol.isToday ? Theme.backgroundColor
+                                            : dayCol.isHoliday ? Theme.dangerColor : Theme.foregroundColor
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSize - 2
+                                        font.bold: dayCol.isToday || dayCol.isHoliday
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: calendarArea
+                        objectName: "clockPreviewCalendar"
+
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        anchors.fill: parent
+
+                        onClicked: {
+                            root.openCalendar()
+                        }
                     }
                 }
             }
-        }
 
-        // --- NOTIFICAÇÕES ---
-        ColumnLayout {
-            id: notificationBand
-            visible: root.mode === "calendar"
-                && (NotificationService.count > 0 || NotificationService.dnd)
-            Layout.fillWidth: true
-            Layout.preferredWidth: 400
-            Layout.topMargin: 4
-            spacing: 8
-
-            Rectangle {
+            // --- NOTIFICAÇÕES ---
+            ColumnLayout {
+                id: notificationColumn
+                visible: root.mode === "calendar"
+                    && (NotificationService.count > 0 || NotificationService.dnd)
                 Layout.fillWidth: true
-                implicitHeight: 1
-                color: Theme.hoverColor
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
+                Layout.preferredWidth: 400
+                Layout.topMargin: 4
                 spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.hoverColor
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Notificações" + (NotificationService.count > 0 ? " · " + NotificationService.count : "")
+                        color: Theme.foregroundColor
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize - 1
+                        font.bold: true
+                    }
+
+                    Modules.MenuButton {
+                        text: "Não perturbe"
+                        selected: NotificationService.dnd
+                        onClicked: NotificationService.toggleDnd()
+                    }
+
+                    Modules.MenuButton {
+                        text: "Limpar"
+                        enabled: NotificationService.count > 0
+                        onClicked: NotificationService.clearAll()
+                    }
+                }
+
+                ListView {
+                    id: notificationList
+                    objectName: "clockNotificationList"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(contentHeight, 300)
+                    visible: count > 0
+                    spacing: 6
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Controls.ScrollBar.vertical: Controls.ScrollBar { }
+
+                    model: ScriptModel {
+                        values: NotificationService.history
+                    }
+
+                    delegate: Modules.NotificationCard {
+                        id: notificationCard
+                        required property var modelData
+                        notification: modelData
+                        width: notificationList.width
+                        // Abrir o app pela ação padrão fecha o relógio.
+                        onActivated: if (notificationCard.defaultAction) root.expanded = false
+                    }
+
+                    remove: Transition {
+                        NumberAnimation { property: "opacity"; to: 0; duration: 120 }
+                    }
+                    displaced: Transition {
+                        NumberAnimation { property: "y"; duration: 160; easing.type: Easing.OutCubic }
+                    }
+                }
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Notificações" + (NotificationService.count > 0 ? " · " + NotificationService.count : "")
+                    visible: NotificationService.count === 0
+                    text: "Não perturbe ativo: os popups estão pausados."
+                    wrapMode: Text.WordWrap
                     color: Theme.foregroundColor
+                    opacity: 0.65
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize - 1
-                    font.bold: true
+                    font.pixelSize: Theme.fontSize - 2
                 }
-
-                Modules.MenuButton {
-                    text: "Não perturbe"
-                    selected: NotificationService.dnd
-                    onClicked: NotificationService.toggleDnd()
-                }
-
-                Modules.MenuButton {
-                    text: "Limpar"
-                    enabled: NotificationService.count > 0
-                    onClicked: NotificationService.clearAll()
-                }
-            }
-
-            ListView {
-                id: notificationList
-                objectName: "clockNotificationList"
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, 300)
-                visible: count > 0
-                spacing: 6
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                Controls.ScrollBar.vertical: Controls.ScrollBar { }
-
-                model: ScriptModel {
-                    values: NotificationService.history
-                }
-
-                delegate: Modules.NotificationCard {
-                    id: notificationCard
-                    required property var modelData
-                    notification: modelData
-                    width: notificationList.width
-                    // Abrir o app pela ação padrão fecha o relógio.
-                    onActivated: if (notificationCard.defaultAction) root.expanded = false
-                }
-
-                remove: Transition {
-                    NumberAnimation { property: "opacity"; to: 0; duration: 120 }
-                }
-                displaced: Transition {
-                    NumberAnimation { property: "y"; duration: 160; easing.type: Easing.OutCubic }
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                visible: NotificationService.count === 0
-                text: "Não perturbe ativo: os popups estão pausados."
-                wrapMode: Text.WordWrap
-                color: Theme.foregroundColor
-                opacity: 0.65
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 2
             }
         }
     }

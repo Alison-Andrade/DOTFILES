@@ -45,77 +45,86 @@ Scope {
         onTriggered: if (!root.active) root.mapped = false
     }
 
-    PanelWindow {
-        id: window
+    // A janela existe só enquanto aparece (e na animação de saída).
+    LazyLoader {
+        active: root.mapped
 
-        visible: root.mapped
-        screen: root.shownScreen
+        PanelWindow {
+            id: window
 
-        anchors.top: true
-        anchors.right: true
-        margins.top: root.topMargin
-        margins.right: root.rightMargin
-        implicitWidth: root.popupWidth
-        implicitHeight: Math.max(1, list.contentHeight)
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
+            screen: root.shownScreen
 
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "quickshell:notifications"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            anchors.top: true
+            anchors.right: true
+            margins.top: root.topMargin
+            margins.right: root.rightMargin
+            implicitWidth: root.popupWidth
+            implicitHeight: Math.max(1, list.contentHeight)
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
 
-        // Só os cards capturam cliques.
-        mask: Region { item: list }
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:notifications"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        ListView {
-            id: list
+            // Só os cards capturam cliques.
+            mask: Region { item: list }
 
-            width: parent.width
-            height: contentHeight
-            interactive: false
-            spacing: 8
+            ListView {
+                id: list
 
-            model: ScriptModel {
-                values: NotificationService.popups
-            }
+                width: parent.width
+                height: contentHeight
+                interactive: false
+                spacing: 8
 
-            delegate: Modules.NotificationCard {
-                id: card
-
-                required property var modelData
-                readonly property int timeout: NotificationService.popupTimeout(modelData)
-
-                notification: modelData
-                popup: true
-                width: list.width
-
-                onActivated: NotificationService.hidePopup(card.modelData)
-
-                Timer {
-                    id: hideTimer
-                    interval: card.timeout
-                    running: card.timeout > 0 && !card.hovered
-                    onTriggered: NotificationService.hidePopup(card.modelData)
+                model: ScriptModel {
+                    values: NotificationService.popups
                 }
 
-                // Conteúdo atualizado pelo app (mesmo id): o popup ganha tempo de novo.
-                Connections {
-                    target: card.modelData
-                    function onSummaryChanged() { hideTimer.restart() }
-                    function onBodyChanged() { hideTimer.restart() }
-                }
-            }
+                delegate: Modules.NotificationCard {
+                    id: card
 
-            add: Transition {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
-                NumberAnimation { property: "x"; from: 40; to: 0; duration: 180; easing.type: Easing.OutCubic }
-            }
-            remove: Transition {
-                NumberAnimation { property: "opacity"; to: 0; duration: 150 }
-                NumberAnimation { property: "x"; to: 40; duration: 150; easing.type: Easing.InCubic }
-            }
-            displaced: Transition {
-                NumberAnimation { property: "y"; duration: 180; easing.type: Easing.OutCubic }
+                    required property var modelData
+                    readonly property int timeout: NotificationService.popupTimeout(modelData)
+
+                    notification: modelData
+                    popup: true
+                    width: list.width
+
+                    onActivated: NotificationService.hidePopup(card.modelData)
+
+                    Timer {
+                        id: hideTimer
+                        interval: card.timeout
+                        running: card.timeout > 0 && !card.hovered
+                        onTriggered: NotificationService.hidePopup(card.modelData)
+                    }
+
+                    // Conteúdo atualizado pelo app (mesmo id): o popup ganha tempo de novo.
+                    Connections {
+                        target: card.modelData
+                        function onSummaryChanged() { hideTimer.restart() }
+                        function onBodyChanged() { hideTimer.restart() }
+                    }
+                }
+
+                add: Transition {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "x"; from: 40; to: 0; duration: 180; easing.type: Easing.OutCubic }
+                }
+                // A janela nasce junto com o primeiro popup: para a lista ele é carga inicial, não um add.
+                populate: Transition {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "x"; from: 40; to: 0; duration: 180; easing.type: Easing.OutCubic }
+                }
+                remove: Transition {
+                    NumberAnimation { property: "opacity"; to: 0; duration: 150 }
+                    NumberAnimation { property: "x"; to: 40; duration: 150; easing.type: Easing.InCubic }
+                }
+                displaced: Transition {
+                    NumberAnimation { property: "y"; duration: 180; easing.type: Easing.OutCubic }
+                }
             }
         }
     }

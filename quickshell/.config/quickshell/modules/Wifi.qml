@@ -2,21 +2,18 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
-import "." as Modules
 
-FocusScope {
+// Estado e ações do Wi-Fi, sem interface: a tela é o WifiMenu, carregada só com o menu de rede
+// aberto. Fica no Network.qml, que dá o expanded e fecha o menu ao receber closeRequested.
+Item {
     id: root
 
-    visible: available
-
-    property int padding: 12
-    property int expandedWidth: 340
     property bool expanded: false
-    // Embutido no menu de rede: sem ícone nem cabeçalho próprios; quem embute
-    // controla expanded e fecha o menu ao receber closeRequested.
-    property bool embedded: false
     signal closeRequested()
-    clip: true
+    // Avisos para o WifiMenu, se estiver carregado; fechado, não há o que limpar.
+    signal passwordCleared()
+    signal enterpriseReset()
+    signal enterpriseLoaded(var profile)
 
     // Estados de demonstração: connected, connecting, disconnecting,
     // disconnected, disabled, blocked e unavailable.
@@ -109,33 +106,12 @@ FocusScope {
         return iconFor(signalStrength)
     }
 
-    readonly property real targetWidth: embedded ? menu.implicitWidth
-        : expanded ? expandedWidth : iconText.implicitWidth + padding * 2
-    readonly property real targetHeight: embedded ? menu.implicitHeight
-        : expanded ? menu.y + menu.implicitHeight + 12 : 28
-    implicitWidth: targetWidth
-    implicitHeight: targetHeight
-
-    Behavior on implicitWidth {
-        enabled: !root.embedded
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-    }
-    Behavior on implicitHeight {
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-    }
-
     function close() {
-        if (root.embedded) root.closeRequested()
-        else root.expanded = false
+        root.closeRequested()
     }
 
-    onAvailableChanged: {
-        if (!available && !embedded) root.expanded = false
-    }
     onExpandedChanged: {
-        if (expanded) {
-            root.forceActiveFocus()
-        } else {
+        if (!expanded) {
             root.cancelPassword()
             root.errorMessage = ""
         }
@@ -162,8 +138,6 @@ FocusScope {
         root.cancelPassword()
         root.errorMessage = ""
     }
-    Keys.onEscapePressed: root.close()
-
     Binding {
         target: root.device
         property: "scannerEnabled"
@@ -188,7 +162,7 @@ FocusScope {
         if (!wifiEnabled || busy || !target?.known || target.stateChanging) return
         root.cancelPassword()
         root.enterpriseProfile = null
-        menu.resetEnterprise()
+        root.enterpriseReset()
         root.errorMessage = ""
         if (demoMode) {
             root.demoForgottenNetworks = demoForgottenNetworks.concat([target.name])
@@ -232,7 +206,7 @@ FocusScope {
         root.passwordRequired = false
         root.enterpriseRequired = true
         root.enterpriseProfile = null
-        menu.resetEnterprise()
+        root.enterpriseReset()
         if (demoMode) root.enterpriseProfile = { uuid: "", identity: "", supported: true }
         else runEnterpriseRequest("inspect", {})
     }
@@ -250,7 +224,7 @@ FocusScope {
                 if (!result.uuid && root.selectedNetwork?.security === WifiSecurityType.Wpa3SuiteB192)
                     result.supported = false
                 root.enterpriseProfile = result
-                menu.loadEnterprise(result)
+                root.enterpriseLoaded(result)
             } else root.errorMessage = result.error
         } else if (result.ok) {
             root.enterpriseRequired = false
@@ -272,7 +246,7 @@ FocusScope {
             connectionTimeout.restart()
             demoConnection.restart()
         } else runEnterpriseRequest("connect", Object.assign({}, options, { uuid: enterpriseProfile.uuid }))
-        menu.clearPassword()
+        root.passwordCleared()
     }
 
     function editEnterpriseProfile() {
@@ -289,7 +263,7 @@ FocusScope {
         root.errorMessage = ""
         root.passwordRequired = false
         root.enterpriseRequired = false
-        menu.clearPassword()
+        root.passwordCleared()
         root.selectedNetwork = target
         if (!target.known && isEnterprise(target)) {
             root.requestEnterpriseCredentials()
@@ -316,7 +290,7 @@ FocusScope {
         } else {
             selectedNetwork.connect()
         }
-        menu.clearPassword()
+        root.passwordCleared()
     }
 
     function cancelPassword() {
@@ -327,7 +301,7 @@ FocusScope {
             root.stopEnterpriseRequest()
             connectionTimeout.stop()
         }
-        menu.clearPassword()
+        root.passwordCleared()
         if (!root.busy) root.selectedNetwork = null
     }
 
@@ -437,64 +411,5 @@ FocusScope {
             root.connectionPending = false
             connectionTimeout.stop()
         }
-    }
-
-    Item {
-        width: parent.width
-        height: 28
-        visible: !root.embedded
-
-        Text {
-            opacity: root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 100 } }
-            anchors.left: parent.left
-            anchors.leftMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Wi-Fi"
-            color: Theme.foregroundColor
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSize
-            font.bold: true
-        }
-
-        Rectangle {
-            width: iconText.implicitWidth + root.padding * 2
-            height: 28
-            anchors.right: parent.right
-            radius: 4
-            color: iconArea.containsMouse ? Theme.hoverColor : "transparent"
-
-            Text {
-                id: iconText
-                anchors.centerIn: parent
-                text: root.icon
-                color: Theme.foregroundColor
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize
-            }
-
-            MouseArea {
-                id: iconArea
-                objectName: "wifiIconArea"
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.expanded = !root.expanded
-            }
-        }
-    }
-
-    Modules.WifiMenu {
-        id: menu
-        controller: root
-        x: root.embedded ? 0 : 12
-        y: root.embedded ? 0 : 36
-        width: root.embedded ? root.width : root.expandedWidth - 24
-        opacity: root.embedded ? 1
-            : root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
-        visible: opacity > 0
-        enabled: root.expanded
-        Behavior on opacity { NumberAnimation { duration: 100 } }
     }
 }

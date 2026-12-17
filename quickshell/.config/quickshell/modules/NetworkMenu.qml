@@ -10,7 +10,6 @@ Item {
     id: root
 
     required property var controller
-    readonly property alias wifi: wifiSection
     implicitHeight: content.implicitHeight
 
     readonly property var primary: NetworkService.primary
@@ -226,7 +225,7 @@ Item {
         DeviceRow {
             icon: root.controller.icon
             title: root.primary?.connection
-                || (root.controller.wifiConnected ? root.wifi.ssid : "")
+                || (root.controller.wifiConnected ? root.controller.wifi.ssid : "")
                 || (root.controller.online ? "Conectado" : "Sem conexão")
             details: root.primary
                 ? [root.typeLabel(root.primary.type), root.primary.device].filter(s => s).join(" · ")
@@ -302,16 +301,15 @@ Item {
             }
         }
 
-        // Wi-Fi: o mesmo menu do módulo antigo, embutido.
+        // Wi-Fi: o estado fica no Network.qml (root.controller.wifi); aqui só a tela.
         Separator { visible: wifiSection.visible }
         SectionTitle { visible: wifiSection.visible; text: "Wi-Fi" }
 
-        Modules.Wifi {
+        Modules.WifiMenu {
             id: wifiSection
             Layout.fillWidth: true
-            embedded: true
-            expanded: root.controller.expanded
-            onCloseRequested: root.controller.expanded = false
+            controller: root.controller.wifi
+            visible: root.controller.wifi.available
         }
 
         // VPN

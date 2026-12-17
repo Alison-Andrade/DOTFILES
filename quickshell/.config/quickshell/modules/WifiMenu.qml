@@ -12,12 +12,15 @@ Item {
     required property var controller
     implicitHeight: content.implicitHeight
 
-    function clearPassword() {
-        passwordInput.clear()
-        enterpriseForm.clearPassword()
+    Connections {
+        target: root.controller
+        function onPasswordCleared() {
+            passwordInput.clear()
+            enterpriseForm.clearPassword()
+        }
+        function onEnterpriseReset() { enterpriseForm.reset() }
+        function onEnterpriseLoaded(profile) { enterpriseForm.loadProfile(profile) }
     }
-    function resetEnterprise() { enterpriseForm.reset() }
-    function loadEnterprise(profile) { enterpriseForm.loadProfile(profile) }
 
     component ActionButton: Rectangle {
         id: button

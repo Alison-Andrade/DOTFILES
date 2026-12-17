@@ -200,15 +200,20 @@ FocusScope {
         }
     }
 
-    Modules.BluetoothMenu {
+    // Carregado só aberto e durante o fade de saída: fechado, o menu não ocupa memória.
+    Loader {
         id: menu
-        controller: root
         x: 12
         y: 36
         width: root.expandedWidth - 24
+        active: root.expanded || opacity > 0
         opacity: root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
         visible: opacity > 0
         enabled: root.expanded
         Behavior on opacity { NumberAnimation { duration: 100 } }
+
+        sourceComponent: Modules.BluetoothMenu {
+            controller: root
+        }
     }
 }

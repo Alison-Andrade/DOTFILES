@@ -24,7 +24,8 @@ FocusScope {
         alert: String.fromCodePoint(0xf0026)
     })
 
-    readonly property var wifi: menu.wifi
+    // Fora do menu: o ícone da barra e uma conexão em andamento seguem com o menu fechado.
+    readonly property alias wifi: wifiController
     readonly property var wiredDevices: Networking.devices.values.filter(d => d.type === DeviceType.Wired)
     readonly property WiredDevice wired: wiredDevices.find(d => d.connected)
         ?? wiredDevices.find(d => d.hasLink) ?? wiredDevices[0] ?? null
@@ -156,15 +157,26 @@ FocusScope {
         }
     }
 
-    Modules.NetworkMenu {
+    Modules.Wifi {
+        id: wifiController
+        expanded: root.expanded
+        onCloseRequested: root.expanded = false
+    }
+
+    // Carregado só aberto e durante o fade de saída: fechado, o menu não ocupa memória.
+    Loader {
         id: menu
-        controller: root
         x: 12
         y: 36
         width: root.expandedWidth - 24
+        active: root.expanded || opacity > 0
         opacity: root.expanded ? Math.max(0, Math.min(1, (root.width - 120) / (root.expandedWidth - 120))) : 0
         visible: opacity > 0
         enabled: root.expanded
         Behavior on opacity { NumberAnimation { duration: 100 } }
+
+        sourceComponent: Modules.NetworkMenu {
+            controller: root
+        }
     }
 }

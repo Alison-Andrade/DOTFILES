@@ -14,15 +14,33 @@ Rectangle {
     implicitWidth: layout.implicitWidth + padding * 2
     implicitHeight: layout.implicitHeight + padding * 2
 
-    readonly property bool menuOpen: trayMenu.opened
-    readonly property var menuWindow: trayMenu
+    readonly property bool menuOpen: menuLoader.item?.opened ?? false
+    readonly property var menuWindow: menuLoader.item
+    property bool menuRequested: false
 
     function closeMenu() {
-        trayMenu.close()
+        menuLoader.item?.close()
     }
 
-    Modules.TrayMenu {
-        id: trayMenu
+    function openMenu(anchor, handle) {
+        root.menuRequested = true
+        const menu = menuLoader.item
+        menu.anchorItem = anchor
+        menu.menu = handle
+        menu.open()
+    }
+
+    // A janela do menu existe só aberta e durante a animação de fechar.
+    LazyLoader {
+        id: menuLoader
+        active: root.menuRequested
+
+        Modules.TrayMenu {
+            // Descarrega depois, fora do sinal da própria janela que vai ser destruída.
+            onVisibleChanged: if (!visible) Qt.callLater(() => {
+                if (!(menuLoader.item?.visible ?? false)) root.menuRequested = false
+            })
+        }
     }
 
     RowLayout {
@@ -56,17 +74,12 @@ Rectangle {
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
                         if (trayIcon.modelData.onlyMenu) {
-                            trayMenu.anchorItem = trayIcon
-                            trayMenu.menu = trayIcon.modelData.menu
-                            trayMenu.open()
+                            root.openMenu(trayIcon, trayIcon.modelData.menu)
                         } else {
                             trayIcon.modelData.activate()
                         }
                     } else if (mouse.button === Qt.RightButton) {
-                        trayMenu.anchorItem = trayIcon
-                        trayMenu.menu = trayIcon.modelData.menu
-                        // trayMenu.visible = true
-                        trayMenu.open()
+                        root.openMenu(trayIcon, trayIcon.modelData.menu)
                     } else if (mouse.button === Qt.MiddleButton) {
                         trayIcon.modelData.secondaryActivate()
                     }

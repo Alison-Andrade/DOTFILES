@@ -86,111 +86,115 @@ Scope {
         onTriggered: if (!root.shown) root.mapped = false
     }
 
-    PanelWindow {
-        id: window
+    // A janela existe só enquanto aparece (e na animação de saída).
+    LazyLoader {
+        active: root.mapped
 
-        visible: root.mapped
-        screen: root.shownScreen
+        PanelWindow {
+            id: window
 
-        anchors.bottom: true
-        margins.bottom: root.bottomMargin
-        implicitWidth: pill.width
-        implicitHeight: pill.height + 16
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
+            screen: root.shownScreen
 
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "quickshell:volumeosd"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            anchors.bottom: true
+            margins.bottom: root.bottomMargin
+            implicitWidth: pill.width
+            implicitHeight: pill.height + 16
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
 
-        // Máscara vazia: a pílula não captura cliques.
-        mask: Region {}
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:volumeosd"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        Rectangle {
-            id: pill
+            // Máscara vazia: a pílula não captura cliques.
+            mask: Region {}
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            width: content.implicitWidth + 36
-            height: 40
-            radius: height / 2
-            color: Theme.backgroundColor
-            border.color: "#333338"
-            border.width: 1
+            Rectangle {
+                id: pill
 
-            opacity: root.shown ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-            }
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                width: content.implicitWidth + 36
+                height: 40
+                radius: height / 2
+                color: Theme.backgroundColor
+                border.color: "#333338"
+                border.width: 1
 
-            transform: Translate {
-                y: root.shown ? 0 : 12
-                Behavior on y {
+                opacity: root.shown ? 1 : 0
+                Behavior on opacity {
                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                 }
-            }
 
-            Row {
-                id: content
+                transform: Translate {
+                    y: root.shown ? 0 : 12
+                    Behavior on y {
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
 
-                anchors.centerIn: parent
-                spacing: 12
+                Row {
+                    id: content
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    // Largura fixa para a pílula não "pular" quando o ícone muda.
-                    width: iconMetrics.advanceWidth
-                    horizontalAlignment: Text.AlignHCenter
-                    text: root.iconFor(root.volume, root.muted)
-                    color: root.muted ? Theme.dangerColor : Theme.foregroundColor
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize + 2
+                    anchors.centerIn: parent
+                    spacing: 12
 
-                    TextMetrics {
-                        id: iconMetrics
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        // Largura fixa para a pílula não "pular" quando o ícone muda.
+                        width: iconMetrics.advanceWidth
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root.iconFor(root.volume, root.muted)
+                        color: root.muted ? Theme.dangerColor : Theme.foregroundColor
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize + 2
-                        text: ""
-                    }
-                }
 
-                Rectangle {
-                    id: track
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 160
-                    height: 6
-                    radius: height / 2
-                    color: Theme.hoverColor
-
-                    Rectangle {
-                        width: track.width * Math.max(0, Math.min(1, root.volume))
-                        height: parent.height
-                        radius: height / 2
-                        color: Theme.foregroundColor
-                        opacity: root.muted ? 0.4 : 1
-
-                        Behavior on width {
-                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                        TextMetrics {
+                            id: iconMetrics
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize + 2
+                            text: ""
                         }
                     }
-                }
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: percentMetrics.advanceWidth
-                    horizontalAlignment: Text.AlignRight
-                    text: Math.round(root.volume * 100) + "%"
-                    color: Theme.foregroundColor
-                    opacity: root.muted ? 0.5 : 1
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize
+                    Rectangle {
+                        id: track
 
-                    TextMetrics {
-                        id: percentMetrics
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 160
+                        height: 6
+                        radius: height / 2
+                        color: Theme.hoverColor
+
+                        Rectangle {
+                            width: track.width * Math.max(0, Math.min(1, root.volume))
+                            height: parent.height
+                            radius: height / 2
+                            color: Theme.foregroundColor
+                            opacity: root.muted ? 0.4 : 1
+
+                            Behavior on width {
+                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: percentMetrics.advanceWidth
+                        horizontalAlignment: Text.AlignRight
+                        text: Math.round(root.volume * 100) + "%"
+                        color: Theme.foregroundColor
+                        opacity: root.muted ? 0.5 : 1
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
-                        text: "100%"
+
+                        TextMetrics {
+                            id: percentMetrics
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize
+                            text: "100%"
+                        }
                     }
                 }
             }

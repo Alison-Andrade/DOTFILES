@@ -48,7 +48,8 @@ PanelWindow {
     Modules.MenuDismissArea {
         anchors.fill: parent
         z: 1000
-        windows: [window, tray.menuWindow]
+        // O menu do tray só existe aberto.
+        windows: [window, tray.menuWindow].filter(w => w)
         menus: [
             { item: clockBox, open: clock.expanded, close: () => {
                 clock.pinned = false
