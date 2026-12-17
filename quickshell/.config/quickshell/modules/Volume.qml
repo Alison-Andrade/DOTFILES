@@ -17,6 +17,11 @@ FocusScope {
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property var outputNodes: Pipewire.nodes.values.filter(node => node.audio && node.isSink && !node.isStream)
+    // Áudio que cada aplicativo está tocando (streams de reprodução).
+    // (para o Quickshell, um stream que toca é "sink": recebe o áudio do app; os de gravação não são)
+    readonly property var appStreams: Pipewire.nodes.values.filter(node => node.audio && node.isStream && node.isSink)
+    // O speech-dispatcher deixa um stream mudo sempre aberto: fica fora do mixer.
+    readonly property var mixerStreams: appStreams.filter(node => !node.name.startsWith("speech-dispatcher"))
     readonly property bool hovering: headerArea.containsMouse || sliderArea.containsMouse || sliderArea.pressed
     readonly property bool showControls: expanded || controlsExpanded
     readonly property real targetWidth: expanded ? expandedWidth : layout.implicitWidth + padding * 2
@@ -53,7 +58,7 @@ FocusScope {
     }
 
     PwObjectTracker {
-        objects: root.sink ? root.outputNodes.concat([root.sink]) : root.outputNodes
+        objects: (root.sink ? root.outputNodes.concat([root.sink]) : root.outputNodes).concat(root.appStreams)
     }
 
     function deviceName(node) {
@@ -77,6 +82,40 @@ FocusScope {
             VolumeOsdState.markBarChange()
             root.sink.audio.muted = !root.sink.audio.muted
         }
+    }
+
+    function streamName(node) {
+        const props = node?.properties ?? {}
+        return props["application.name"] || node?.description || node?.name || "Aplicativo"
+    }
+
+    // O que está tocando (título da aba, música…), quando o app informa.
+    function streamDetails(node) {
+        const media = node?.properties?.["media.name"] ?? ""
+        return media === "playback" ? "" : media
+    }
+
+    function streamIcon(node) {
+        const props = node?.properties ?? {}
+        const names = [props["application.icon-name"], props["application.id"],
+                       props["application.process.binary"], node?.name?.toLowerCase()]
+        for (const name of names) {
+            if (!name) continue
+            const path = Quickshell.iconPath(name, true)
+            if (path) return path
+            const entry = DesktopEntries.heuristicLookup(name)
+            const entryPath = entry?.icon ? Quickshell.iconPath(entry.icon, true) : ""
+            if (entryPath) return entryPath
+        }
+        return ""
+    }
+
+    function setStreamVolume(node, value) {
+        if (node?.ready && node.audio) node.audio.volume = Math.max(0, Math.min(1, value))
+    }
+
+    function toggleStreamMute(node) {
+        if (node?.ready && node.audio) node.audio.muted = !node.audio.muted
     }
 
     function openMixer() {

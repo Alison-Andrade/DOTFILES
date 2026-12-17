@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
+import "." as Modules
 
 Item {
     id: root
@@ -155,6 +156,50 @@ Item {
             Layout.fillWidth: true
             visible: deviceList.count === 0
             text: "Nenhum dispositivo de saída disponível"
+            wrapMode: Text.WordWrap
+            color: Theme.foregroundColor
+            opacity: 0.65
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize - 1
+        }
+
+        // Mixer: volume de cada aplicativo
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Theme.hoverColor
+        }
+
+        Text {
+            text: "Aplicativos"
+            color: Theme.foregroundColor
+            opacity: 0.65
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize - 2
+        }
+
+        ListView {
+            id: streamList
+            objectName: "volumeStreamList"
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(contentHeight, 216)
+            visible: count > 0
+            model: root.controller.mixerStreams
+            spacing: 4
+            clip: true
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            Controls.ScrollBar.vertical: Controls.ScrollBar { }
+            delegate: Modules.VolumeStreamRow {
+                controller: root.controller
+                width: streamList.width
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            visible: streamList.count === 0
+            text: "Nenhum aplicativo tocando áudio"
             wrapMode: Text.WordWrap
             color: Theme.foregroundColor
             opacity: 0.65

@@ -14,3 +14,4 @@ BluetoothMenu 1.0 BluetoothMenu.qml
 NotificationCard 1.0 NotificationCard.qml
 MenuButton 1.0 MenuButton.qml
 PowerProfileSelector 1.0 PowerProfileSelector.qml
+VolumeStreamRow 1.0 VolumeStreamRow.qml
