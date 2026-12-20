@@ -73,6 +73,8 @@ hl.permission({binary = "/usr/(bin|local/bin)/hyprpm", type = "plugin", mode = "
 
 hl.permission({binary = "/usr/(bin|local/bin)/hyprlock", type = "screencopy", mode = "allow"})
 
+hl.permission({binary = "/usr/(lib|libexec|lib64)/xdg-desktop-portal-hyprland", type = "input-capture", mode = "allow"})
+
 -----------------------
 ---- LOOK AND FEEL ----
 -----------------------
