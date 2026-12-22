@@ -128,7 +128,7 @@ Rectangle {
         return hours + "h" + (remainder > 0 ? " " + remainder + "min" : "")
     }
 
-    // Fora do equilibrado, o ícone do perfil atual usa a cor de destaque, como o IdleInhibit ativo.
+    // Fora do equilibrado, o ícone do perfil atual usa a cor de destaque, como o "manter ativo" ligado.
     function profileColor(profile, selected) {
         if (selected && root.degraded) return Theme.dangerColor
         if (selected && profile.value !== PowerProfile.Balanced) return Theme.accentColor

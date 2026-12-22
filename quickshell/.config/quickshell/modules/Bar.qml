@@ -166,14 +166,6 @@ PanelWindow {
         }
 
         Modules.ModuleBox {
-            Layout.alignment: Qt.AlignTop
-
-            Modules.IdleInhibit {
-                barWindow: window
-            }
-        }
-
-        Modules.ModuleBox {
             id: volumeBox
             Layout.alignment: Qt.AlignTop
             contentH: volume.implicitHeight

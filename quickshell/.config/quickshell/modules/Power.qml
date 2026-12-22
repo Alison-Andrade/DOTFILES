@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland as Wayland
 import "." as Modules
 
 FocusScope {
@@ -29,6 +30,7 @@ FocusScope {
 
     property bool expanded: false
     readonly property bool hovering: poweroff.hovered
+                                || idleInhibit.hovered
                                 || nightLight.hovered
                                 || logout.hovered
                                 || reboot.hovered
@@ -176,6 +178,23 @@ FocusScope {
         anchors.right: parent.right
         anchors.rightMargin: 4
         spacing: 4
+
+        // Manter o sistema ativo. Não tem efeito visível, então fica à mostra ao lado
+        // do botão de desligar enquanto estiver ligado, para não ser esquecido.
+        Modules.IconButton {
+            id: idleInhibit
+            readonly property bool active: IdleInhibitService.active
+            icon: active ? "\uf06e" : "\uf070"
+            name: "Manter sistema ativo: " + (active ? "ativado" : "desativado")
+            shown: root.expanded || active
+            iconColor: active ? Theme.accentColor : Theme.foregroundColor
+            onClicked: IdleInhibitService.toggle()
+
+            Wayland.IdleInhibitor {
+                window: root.barWindow
+                enabled: idleInhibit.active
+            }
+        }
 
         Modules.NightLight {
             id: nightLight
